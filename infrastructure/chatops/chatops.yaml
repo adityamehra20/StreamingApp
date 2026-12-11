@@ -1,0 +1,222 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  StreamingApp ChatOps (optional bonus). Two SNS topics for pipeline / deployment events and a
+  Lambda function that forwards every message to Slack and/or Telegram. Chat credentials are read
+  at runtime from SSM Parameter Store (SecureString) and never appear in this template.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: streamingapp
+  AlarmTopicArn:
+    Type: String
+    Default: ""
+    Description: Optional ARN of the CloudWatch alarm topic, so alarms reach the chat channel as well
+  NotificationEmail:
+    Type: String
+    Default: ""
+    Description: Optional e-mail address subscribed to both deployment topics
+
+Conditions:
+  HasAlarmTopic: !Not [!Equals [!Ref AlarmTopicArn, ""]]
+  HasEmail: !Not [!Equals [!Ref NotificationEmail, ""]]
+
+Resources:
+  DeploySuccessTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${ProjectName}-deploy-success"
+      Tags:
+        - { Key: Project, Value: !Ref ProjectName }
+
+  DeployFailureTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${ProjectName}-deploy-failure"
+      Tags:
+        - { Key: Project, Value: !Ref ProjectName }
+
+  NotifierRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-chatops-notifier-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: read-chat-credentials
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${ProjectName}/chatops/*"
+
+  NotifierLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ProjectName}-chatops-notifier"
+      RetentionInDays: 7
+
+  NotifierFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: NotifierLogGroup
+    Properties:
+      FunctionName: !Sub "${ProjectName}-chatops-notifier"
+      Description: Forwards SNS notifications to Slack and/or Telegram
+      Runtime: python3.13
+      Handler: index.handler
+      Timeout: 15
+      MemorySize: 128
+      Role: !GetAtt NotifierRole.Arn
+      Environment:
+        Variables:
+          SLACK_PARAM: !Sub "/${ProjectName}/chatops/slack-webhook-url"
+          TG_TOKEN_PARAM: !Sub "/${ProjectName}/chatops/telegram-bot-token"
+          TG_CHAT_PARAM: !Sub "/${ProjectName}/chatops/telegram-chat-id"
+      Code:
+        ZipFile: |
+          import json
+          import os
+          import urllib.request
+
+          import boto3
+
+          ssm = boto3.client("ssm")
+
+
+          def read_parameter(name):
+              """Return the SecureString value, or an empty string when it is not configured."""
+              try:
+                  return ssm.get_parameter(Name=name, WithDecryption=True)["Parameter"]["Value"]
+              except ssm.exceptions.ParameterNotFound:
+                  return ""
+
+
+          def post_json(url, payload):
+              request = urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={"Content-Type": "application/json"},
+              )
+              with urllib.request.urlopen(request, timeout=10) as response:
+                  return response.status
+
+
+          def format_message(sns):
+              topic = sns["TopicArn"].split(":")[-1]
+              subject = sns.get("Subject") or topic
+              body = sns["Message"]
+              if topic.endswith("success"):
+                  icon = "\u2705"
+              elif topic.endswith("failure"):
+                  icon = "\u274c"
+              else:
+                  icon = "\u26a0\ufe0f"
+              try:
+                  alarm = json.loads(body)
+                  if isinstance(alarm, dict) and "AlarmName" in alarm:
+                      state = alarm.get("NewStateValue", "")
+                      icon = "\U0001f6a8" if state == "ALARM" else "\u2705"
+                      subject = "CloudWatch alarm " + alarm["AlarmName"] + " is " + state
+                      body = alarm.get("NewStateReason", "")
+              except ValueError:
+                  pass
+              return icon + " " + subject + "\n" + body
+
+
+          def handler(event, context):
+              slack_url = read_parameter(os.environ["SLACK_PARAM"])
+              telegram_token = read_parameter(os.environ["TG_TOKEN_PARAM"])
+              telegram_chat = read_parameter(os.environ["TG_CHAT_PARAM"])
+              delivered = 0
+              for record in event.get("Records", []):
+                  text = format_message(record["Sns"])
+                  if slack_url:
+                      post_json(slack_url, {"text": text})
+                      delivered += 1
+                  if telegram_token and telegram_chat:
+                      post_json(
+                          "https://api.telegram.org/bot" + telegram_token + "/sendMessage",
+                          {"chat_id": telegram_chat, "text": text},
+                      )
+                      delivered += 1
+                  if not slack_url and not (telegram_token and telegram_chat):
+                      print("No chat channel configured; message was: " + text[:300])
+              return {"delivered": delivered}
+
+  SuccessSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref DeploySuccessTopic
+      Protocol: lambda
+      Endpoint: !GetAtt NotifierFunction.Arn
+
+  FailureSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref DeployFailureTopic
+      Protocol: lambda
+      Endpoint: !GetAtt NotifierFunction.Arn
+
+  AlarmSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmTopic
+    Properties:
+      TopicArn: !Ref AlarmTopicArn
+      Protocol: lambda
+      Endpoint: !GetAtt NotifierFunction.Arn
+
+  SuccessEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasEmail
+    Properties:
+      TopicArn: !Ref DeploySuccessTopic
+      Protocol: email
+      Endpoint: !Ref NotificationEmail
+
+  FailureEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasEmail
+    Properties:
+      TopicArn: !Ref DeployFailureTopic
+      Protocol: email
+      Endpoint: !Ref NotificationEmail
+
+  AllowSuccessTopic:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref NotifierFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref DeploySuccessTopic
+
+  AllowFailureTopic:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref NotifierFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref DeployFailureTopic
+
+  AllowAlarmTopic:
+    Type: AWS::Lambda::Permission
+    Condition: HasAlarmTopic
+    Properties:
+      FunctionName: !Ref NotifierFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref AlarmTopicArn
+
+Outputs:
+  DeploySuccessTopicArn:
+    Value: !Ref DeploySuccessTopic
+  DeployFailureTopicArn:
+    Value: !Ref DeployFailureTopic
+  NotifierFunctionName:
+    Value: !Ref NotifierFunction
