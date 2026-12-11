@@ -1,0 +1,58 @@
+Scaling and rolling update report
+Target : http://localhost:8081
+Date   : 2026-12-11 19:00:39 UTC
+Cluster: kind-streamingapp-test
+
+STEP                               | RES  | DETAIL
+-----------------------------------+------+------------------------------------------
+Scale streaming to 4 replicas      | PASS | 4/4 pods Ready (was 2)
+Rolling update auth -> 1.0.1       | PASS | image is now streaming-auth:1.0.1, rollout complete
+Helm rollback of the release       | PASS | auth image is streaming-auth:1.0.0
+Self-healing after pod deletion    | PASS | replacement Ready after 12s, 2/2 pods Running
+MongoDB data survives a pod restart | PASS | user created before the restart can log in afterwards
+Availability during scale/update/heal | PASS | 0 of 610 requests failed
+
+Measured availability (one request per service about every half second):
+PHASE          SERVICE    REQUESTS   FAILED  AVAILABILITY  FAILED CODES
+baseline       frontend         12        0       100.00%  
+baseline       auth             12        0       100.00%  
+baseline       streaming        12        0       100.00%  
+baseline       admin            12        0       100.00%  
+baseline       chat             12        0       100.00%  
+scale          frontend         20        0       100.00%  
+scale          auth             20        0       100.00%  
+scale          streaming        20        0       100.00%  
+scale          admin            20        0       100.00%  
+scale          chat             20        0       100.00%  
+update         frontend         33        0       100.00%  
+update         auth             33        0       100.00%  
+update         streaming        33        0       100.00%  
+update         admin            33        0       100.00%  
+update         chat             33        0       100.00%  
+rollback       frontend         35        0       100.00%  
+rollback       auth             35        0       100.00%  
+rollback       streaming        35        0       100.00%  
+rollback       admin            35        0       100.00%  
+rollback       chat             35        0       100.00%  
+selfheal       frontend         22        0       100.00%  
+selfheal       auth             22        0       100.00%  
+selfheal       streaming        22        0       100.00%  
+selfheal       admin            22        0       100.00%  
+selfheal       chat             22        0       100.00%  
+mongo-restart  frontend          8        0       100.00%  
+mongo-restart  auth              8        0       100.00%  
+mongo-restart  streaming         8        1        87.50%   000
+mongo-restart  admin             8        0       100.00%  
+mongo-restart  chat              8        0       100.00%  
+
+Note: the mongo-restart phase restarts the single MongoDB instance on purpose, so API
+errors in that phase are expected and are not counted against zero downtime.
+
+Final state:
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+admin       2/2     2            2           12m
+auth        2/2     2            2           12m
+chat        2/2     2            2           12m
+frontend    2/2     2            2           12m
+redis       1/1     1            1           12m
+streaming   2/2     2            2           12m

@@ -1,0 +1,14 @@
+# S3 media bucket: public access block
+# Command : aws s3api get-public-access-block --bucket streamingapp-media-<ACCOUNT_ID>-ap-south-1 --output table
+# Captured: 2026-12-11 19:37:23 UTC
+
+-------------------------------------
+|       GetPublicAccessBlock        |
++-----------------------------------+
+|| PublicAccessBlockConfiguration  ||
+|+-------------------------+-------+|
+||  BlockPublicAcls        |  True ||
+||  BlockPublicPolicy      |  True ||
+||  IgnorePublicAcls       |  True ||
+||  RestrictPublicBuckets  |  True ||
+|+-------------------------+-------+|

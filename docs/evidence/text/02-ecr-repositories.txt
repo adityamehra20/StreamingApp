@@ -1,0 +1,13 @@
+# Amazon ECR repositories
+# Command : aws ecr describe-repositories --query repositories[?starts_with(repositoryName, `streaming-`)].[repositoryName,repositoryUri] --output table
+# Captured: 2026-12-11 19:37:14 UTC
+
+--------------------------------------------------------------------------------------------
+|                                   DescribeRepositories                                   |
++--------------------+---------------------------------------------------------------------+
+|  streaming-auth    |  <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-auth       |
+|  streaming-frontend|  <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-frontend   |
+|  streaming-stream  |  <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-stream     |
+|  streaming-admin   |  <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-admin      |
+|  streaming-chat    |  <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-chat       |
++--------------------+---------------------------------------------------------------------+

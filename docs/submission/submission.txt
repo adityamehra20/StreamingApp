@@ -1,0 +1,30 @@
+GRADED PROJECT SUBMISSION
+
+Student name      : <your full name>
+Programme         : Hero Vired - Multicloud Architecture in DevOps (PPMCAD, DevOps track)
+Assignment        : Graded Project - Orchestration and Scaling
+Submission date   : <DD Month YYYY>
+
+GitHub repository : https://github.com/adityamehra20/StreamingApp
+
+Project description
+-------------------
+The StreamingApp MERN application (four Node.js services and a React frontend) is containerized,
+built and published to Amazon ECR by a Jenkins pipeline, and deployed to Amazon EKS with a Helm
+chart behind a single Application Load Balancer Ingress. MongoDB runs with persistent storage,
+media is stored in Amazon S3, metrics and logs are collected in Amazon CloudWatch with alarms and
+a dashboard, and pipeline results are published to SNS for chat notifications.
+
+Where to look
+-------------
+README.md                               overview, architecture diagrams, commands
+START-HERE.md                           step-by-step deployment guide
+helm/streamingapp/                      Helm chart
+Jenkinsfile                             CI/CD pipeline
+docs/test-results.md                    test plan and actual results
+docs/requirements-traceability.md       every requirement mapped to its implementation
+docs/evidence/                          screenshots and command outputs
+
+Docker Hub images
+-----------------
+<paste the five links printed by scripts/push-dockerhub.sh>

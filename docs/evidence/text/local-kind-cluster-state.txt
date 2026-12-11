@@ -1,0 +1,64 @@
+# Local kind cluster used for pre-validation (not the EKS deployment)
+# Captured: 2026-12-11 19:38:40 UTC
+
+NAME                              STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                             CONTAINER-RUNTIME
+streamingapp-test-control-plane   Ready    control-plane   53m   v1.37.0   172.20.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.6.87.2-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/admin       2/2     2            2           50m
+deployment.apps/auth        2/2     2            2           50m
+deployment.apps/chat        2/2     2            2           50m
+deployment.apps/frontend    2/2     2            2           50m
+deployment.apps/redis       1/1     1            1           23m
+deployment.apps/streaming   2/2     2            2           50m
+
+NAME                     READY   AGE
+statefulset.apps/mongo   1/1     50m
+
+NAME                            READY   STATUS    RESTARTS   AGE
+pod/admin-79cb6cdc75-gswt6      1/1     Running   0          50m
+pod/admin-79cb6cdc75-ld69h      1/1     Running   0          50m
+pod/auth-748f5d6b94-9mfnr       1/1     Running   0          38m
+pod/auth-748f5d6b94-jhq46       1/1     Running   0          39m
+pod/chat-5879784db9-6nf79       1/1     Running   0          23m
+pod/chat-5879784db9-xhf28       1/1     Running   0          23m
+pod/frontend-98b7dd6d4-jdsxm    1/1     Running   0          50m
+pod/frontend-98b7dd6d4-w5zkw    1/1     Running   0          50m
+pod/mongo-0                     1/1     Running   0          38m
+pod/redis-84dcffdfc-qxwg9       1/1     Running   0          23m
+pod/streaming-d78476cb4-mt8hr   1/1     Running   0          50m
+pod/streaming-d78476cb4-txjd4   1/1     Running   0          38m
+
+NAME                    TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)     AGE
+service/admin-svc       ClusterIP   10.96.173.243   <none>        3003/TCP    50m
+service/auth-svc        ClusterIP   10.96.210.104   <none>        3001/TCP    50m
+service/chat-svc        ClusterIP   10.96.130.82    <none>        3004/TCP    50m
+service/frontend-svc    ClusterIP   10.96.111.63    <none>        80/TCP      50m
+service/mongo           ClusterIP   None            <none>        27017/TCP   50m
+service/redis           ClusterIP   10.96.113.5     <none>        6379/TCP    23m
+service/streaming-svc   ClusterIP   10.96.184.238   <none>        3002/TCP    50m
+
+NAME                                     CLASS     HOSTS   ADDRESS         PORTS   AGE
+ingress.networking.k8s.io/streamingapp   traefik   *       10.96.205.230   80      50m
+
+NAME                                 STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-mongo-0   Bound    pvc-1d59bf6b-7630-4a12-936f-ea50f12408ec   1Gi        RWO            standard       <unset>                 50m
+
+NAME                                   MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/admin       1               N/A               1                     50m
+poddisruptionbudget.policy/auth        1               N/A               1                     50m
+poddisruptionbudget.policy/chat        1               N/A               1                     50m
+poddisruptionbudget.policy/frontend    1               N/A               1                     50m
+poddisruptionbudget.policy/streaming   1               N/A               1                     50m
+
+NAME        	NAMESPACE   	REVISION	UPDATED                             	STATUS  	CHART             	APP VERSION
+streamingapp	streamingapp	7       	2026-12-12 00:45:11.873797 +0530 IST	deployed	streamingapp-1.0.0	1.0.0      
+
+REVISION	UPDATED                 	STATUS    	CHART             	APP VERSION	DESCRIPTION     
+1       	Sat Dec 12 00:17:44 2026	superseded	streamingapp-1.0.0	1.0.0      	Install complete
+2       	Sat Dec 12 00:24:01 2026	superseded	streamingapp-1.0.0	1.0.0      	Upgrade complete
+3       	Sat Dec 12 00:24:32 2026	superseded	streamingapp-1.0.0	1.0.0      	Rollback to 1   
+4       	Sat Dec 12 00:28:50 2026	superseded	streamingapp-1.0.0	1.0.0      	Upgrade complete
+5       	Sat Dec 12 00:29:26 2026	superseded	streamingapp-1.0.0	1.0.0      	Rollback to 3   
+6       	Sat Dec 12 00:43:42 2026	superseded	streamingapp-1.0.0	1.0.0      	Upgrade complete
+7       	Sat Dec 12 00:45:11 2026	deployed  	streamingapp-1.0.0	1.0.0      	Upgrade complete

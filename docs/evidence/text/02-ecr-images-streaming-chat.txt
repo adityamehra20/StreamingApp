@@ -1,0 +1,9 @@
+# Image tags in ECR repository streaming-chat
+# Command : aws ecr describe-images --repository-name streaming-chat --query sort_by(imageDetails,&imagePushedAt)[].[join(`,`,imageTags||[`<untagged>`]),imagePushedAt,imageSizeInBytes] --output table
+# Captured: 2026-12-11 19:37:20 UTC
+
+-----------------------------------------------------------
+|                     DescribeImages                      |
++-------+------------------------------------+------------+
+|  1.0.0|  2026-12-12T01:04:35.590000+05:30  |  68949794  |
++-------+------------------------------------+------------+

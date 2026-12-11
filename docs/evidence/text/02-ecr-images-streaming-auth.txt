@@ -1,0 +1,10 @@
+# Image tags in ECR repository streaming-auth
+# Command : aws ecr describe-images --repository-name streaming-auth --query sort_by(imageDetails,&imagePushedAt)[].[join(`,`,imageTags||[`<untagged>`]),imagePushedAt,imageSizeInBytes] --output table
+# Captured: 2026-12-11 19:37:15 UTC
+
+-----------------------------------------------------------
+|                     DescribeImages                      |
++-------+------------------------------------+------------+
+|  1.0.0|  2026-12-12T01:04:17.005000+05:30  |  68372167  |
+|  1.0.1|  2026-12-12T01:04:54.284000+05:30  |  68372167  |
++-------+------------------------------------+------------+

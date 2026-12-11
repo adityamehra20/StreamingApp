@@ -1,0 +1,9 @@
+# Image tags in ECR repository streaming-admin
+# Command : aws ecr describe-images --repository-name streaming-admin --query sort_by(imageDetails,&imagePushedAt)[].[join(`,`,imageTags||[`<untagged>`]),imagePushedAt,imageSizeInBytes] --output table
+# Captured: 2026-12-11 19:37:19 UTC
+
+-----------------------------------------------------------
+|                     DescribeImages                      |
++-------+------------------------------------+------------+
+|  1.0.0|  2026-12-12T01:04:30.170000+05:30  |  68637781  |
++-------+------------------------------------+------------+
