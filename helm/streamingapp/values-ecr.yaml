@@ -1,0 +1,6 @@
+# Pull the five application images from Amazon ECR (primary registry).
+# The placeholder must be replaced on the command line; the chart refuses to render otherwise:
+#   --set global.imageRegistry=<account-id>.dkr.ecr.<region>.amazonaws.com
+# scripts/deploy.sh does this automatically when IMAGE_SOURCE=ecr.
+global:
+  imageRegistry: REPLACE_WITH_ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com

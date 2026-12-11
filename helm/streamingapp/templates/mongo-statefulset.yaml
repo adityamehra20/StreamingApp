@@ -1,0 +1,94 @@
+{{- if .Values.mongo.enabled }}
+{{- $selector := dict "root" $ "component" .Values.mongo.name }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.mongo.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "streamingapp.labels" . | nindent 4 }}
+    app.kubernetes.io/component: {{ .Values.mongo.name }}
+spec:
+  serviceName: {{ .Values.mongo.name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "streamingapp.selectorLabels" $selector | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "streamingapp.selectorLabels" $selector | nindent 8 }}
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: {{ .Values.mongo.terminationGracePeriodSeconds | int }}
+      {{- with .Values.mongo.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: mongo
+          image: {{ printf "%s:%s" .Values.mongo.image (toString .Values.mongo.tag) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args:
+            - --bind_ip_all
+            - --wiredTigerCacheSizeGB
+            - {{ .Values.mongo.wiredTigerCacheSizeGB | toString | quote }}
+          ports:
+            - name: mongo
+              containerPort: {{ .Values.mongo.port | int }}
+              protocol: TCP
+          {{- if .Values.mongo.auth.enabled }}
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "streamingapp.secretName" . }}
+                  key: MONGO_ROOT_USERNAME
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "streamingapp.secretName" . }}
+                  key: MONGO_ROOT_PASSWORD
+          {{- end }}
+          startupProbe:
+            tcpSocket:
+              port: mongo
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: mongo
+            periodSeconds: 20
+            failureThreshold: 3
+          {{- with .Values.mongo.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.mongo.containerSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "streamingapp.selectorLabels" $selector | nindent 10 }}
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        {{- with .Values.mongo.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.mongo.storageSize }}
+{{- end }}

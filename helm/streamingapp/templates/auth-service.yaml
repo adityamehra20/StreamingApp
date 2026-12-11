@@ -1,0 +1,1 @@
+{{- include "streamingapp.service" (dict "root" $ "name" "auth") }}

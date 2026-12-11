@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.config.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "streamingapp.labels" . | nindent 4 }}
+data:
+  CLIENT_URLS: {{ include "streamingapp.clientUrls" . | quote }}
+  AWS_REGION: {{ .Values.config.awsRegion | quote }}
+  AWS_S3_BUCKET: {{ .Values.config.s3Bucket | quote }}
+  JWT_EXPIRES_IN: {{ .Values.config.jwtExpiresIn | quote }}
+  {{- if .Values.mongo.enabled }}
+  MONGO_HOST: {{ include "streamingapp.mongoHost" . | quote }}
+  MONGO_PORT: {{ .Values.mongo.port | int | toString | quote }}
+  MONGO_DB: {{ .Values.config.mongoDatabase | quote }}
+  {{- end }}
+  {{- range $name, $raw := .Values.services }}
+  {{- $svc := include "streamingapp.serviceValues" (dict "root" $ "name" $name) | fromYaml }}
+  {{- if and $svc.enabled $svc.backend }}
+  {{ printf "%s_PORT" (upper $name | replace "-" "_") }}: {{ $svc.port | int | toString | quote }}
+  {{- end }}
+  {{- end }}
+  {{- range $key, $value := .Values.config.extra }}
+  {{ $key }}: {{ $value | toString | quote }}
+  {{- end }}

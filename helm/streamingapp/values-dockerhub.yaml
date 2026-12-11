@@ -1,0 +1,6 @@
+# Pull the five application images from Docker Hub (public repositories).
+# The placeholder must be replaced on the command line; the chart refuses to render otherwise:
+#   --set global.imageRegistry=docker.io/<dockerhub-user>
+# scripts/deploy.sh does this automatically when IMAGE_SOURCE=dockerhub.
+global:
+  imageRegistry: docker.io/REPLACE_WITH_DOCKERHUB_USER

@@ -1,0 +1,315 @@
+# Default values for the streamingapp chart.
+# Environment-specific overrides live next to this file:
+#   values-eks.yaml        EKS: ALB Ingress, gp3 storage, pre-created Secret
+#   values-ecr.yaml        pull images from Amazon ECR
+#   values-dockerhub.yaml  pull images from Docker Hub
+#   values-local.yaml      Minikube / kind / Docker Desktop
+#   values-hpa.yaml        optional Horizontal Pod Autoscalers
+#   values-tls.example.yaml  HTTPS on the ALB with an ACM certificate
+
+nameOverride: ""
+
+global:
+  # Registry prefix placed in front of every application image name, for example
+  #   123456789012.dkr.ecr.ap-south-1.amazonaws.com   (Amazon ECR)
+  #   docker.io/<dockerhub-user>                       (Docker Hub)
+  imageRegistry: ""
+  imagePullPolicy: IfNotPresent
+  imagePullSecrets: []
+
+commonLabels: {}
+
+# Kubernetes Service name = <service key> + this suffix (auth-svc, streaming-svc, ...)
+serviceNameSuffix: -svc
+
+serviceAccount:
+  create: true
+  name: streamingapp
+  # On EKS the S3 permissions are attached to this service account with EKS Pod Identity,
+  # so no annotation and no static AWS keys are needed.
+  annotations: {}
+
+# Non-secret settings shared by the backend services (rendered into the ConfigMap)
+config:
+  name: streamingapp-config
+  # External origin of the application, e.g. http://k8s-streaming-xxxx.ap-south-1.elb.amazonaws.com
+  # Used for CORS. Derived from ingress.host when left empty.
+  publicUrl: ""
+  # Extra allowed CORS origins, comma separated
+  clientUrls: ""
+  awsRegion: ap-south-1
+  s3Bucket: ""
+  mongoDatabase: streamingapp
+  jwtExpiresIn: 24h
+  # Additional key/value pairs added to the ConfigMap
+  extra: {}
+
+# Sensitive settings (rendered into the Secret, or read from an existing one)
+secret:
+  # create=true: the chart manages the Secret. Empty values are generated randomly on the first
+  # install and kept on upgrades. The Secret is kept on uninstall so the MongoDB password
+  # always matches the data on the persistent volume.
+  create: true
+  name: streamingapp-secrets
+  # Name of a Secret created outside Helm (scripts/create-secrets.sh). Takes precedence over create.
+  # Required keys: JWT_SECRET, MONGO_ROOT_USERNAME, MONGO_ROOT_PASSWORD
+  # Optional keys: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, MONGO_URI (external MongoDB)
+  existingSecret: ""
+  jwtSecret: ""
+  mongoRootUsername: streamingapp
+  mongoRootPassword: ""
+  # Only for clusters without IAM roles for pods (for example Minikube). Leave empty on EKS.
+  awsAccessKeyId: ""
+  awsSecretAccessKey: ""
+  # Full connection string for an external MongoDB (Atlas / DocumentDB) when mongo.enabled=false
+  mongoUri: ""
+
+# Settings applied to every entry under "services" unless the service overrides them
+defaults:
+  enabled: true
+  replicas: 2
+  # backend=true: gets the shared ConfigMap/Secret, MONGO_URI, and waits for MongoDB before starting
+  backend: true
+  # redis=true: gets REDIS_URL and waits for Redis before starting
+  redis: false
+  healthPath: /api/health
+  env: {}
+  podAnnotations: {}
+  podLabels: {}
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
+  # Zero-downtime rollout: never remove an old pod before its replacement is Ready
+  strategy:
+    maxUnavailable: 0
+    maxSurge: 1
+  minReadySeconds: 5
+  revisionHistoryLimit: 5
+  # preStop sleep keeps the pod serving while the load balancer deregisters it
+  preStopSleepSeconds: 15
+  terminationGracePeriodSeconds: 45
+  probes:
+    startup:
+      enabled: true
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 30
+    readiness:
+      enabled: true
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    liveness:
+      enabled: true
+      periodSeconds: 20
+      timeoutSeconds: 3
+      failureThreshold: 3
+  service:
+    type: ClusterIP
+    annotations: {}
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  extraVolumes: []
+  extraVolumeMounts: []
+  nodeSelector: {}
+  tolerations: []
+
+services:
+  auth:
+    image: streaming-auth
+    tag: "1.0.0"
+    replicas: 2
+    port: 3001
+    healthPath: /health
+
+  streaming:
+    image: streaming-stream
+    tag: "1.0.0"
+    replicas: 2
+    port: 3002
+    env:
+      # "/" makes the API return same-origin thumbnail URLs, so they work on any Ingress host
+      STREAMING_PUBLIC_URL: "/"
+
+  admin:
+    image: streaming-admin
+    tag: "1.0.0"
+    replicas: 2
+    port: 3003
+    env:
+      # Thumbnails are served through the streaming service, so the S3 bucket can stay private
+      AWS_CDN_URL: /api/streaming/thumbnails
+    resources:
+      limits:
+        memory: 512Mi
+    # Uploads are staged on disk by multer before being sent to S3
+    extraVolumes:
+      - name: tmp-uploads
+        emptyDir:
+          sizeLimit: 2Gi
+    extraVolumeMounts:
+      - name: tmp-uploads
+        mountPath: /app/adminService/tmp-uploads
+
+  chat:
+    image: streaming-chat
+    tag: "1.0.0"
+    replicas: 2
+    port: 3004
+    # Socket.IO rooms are shared between replicas through Redis
+    redis: true
+
+  frontend:
+    image: streaming-frontend
+    tag: "1.0.0"
+    replicas: 2
+    port: 80
+    backend: false
+    healthPath: /healthz
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
+    # The official Nginx image starts as root to bind port 80, then drops to the nginx user
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+        add:
+          - CHOWN
+          - SETGID
+          - SETUID
+          - NET_BIND_SERVICE
+
+mongo:
+  enabled: true
+  name: mongo
+  image: mongo
+  tag: "7.0"
+  port: 27017
+  auth:
+    enabled: true
+  # Empty = cluster default StorageClass. On EKS use the gp3 class from infrastructure/eks/storageclass-gp3.yaml
+  storageClassName: ""
+  storageSize: 5Gi
+  wiredTigerCacheSizeGB: "0.25"
+  terminationGracePeriodSeconds: 30
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+
+redis:
+  enabled: true
+  name: redis
+  image: redis
+  tag: 8.4-alpine
+  port: 6379
+  # Use an external Redis (for example ElastiCache) instead of the bundled one
+  externalUrl: ""
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+
+# Small helper image used by init containers and "helm test"
+utilityImage:
+  image: busybox
+  tag: "1.37"
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      cpu: 50m
+      memory: 32Mi
+
+ingress:
+  enabled: true
+  name: streamingapp
+  className: ""
+  annotations: {}
+  # Leave empty to match any host (needed when the app is reached on the raw ALB DNS name)
+  host: streamingapp.local
+  pathType: Prefix
+  # AWS ALB only: tell the load balancer to health-check each service on its own health path
+  # (the ALB default "/" returns 404 on the API services and would mark them unhealthy)
+  albHealthCheck: false
+  # Evaluated top to bottom, so the catch-all "/" must stay last
+  paths:
+    - path: /api/auth
+      service: auth
+    - path: /api/streaming
+      service: streaming
+    - path: /api/admin
+      service: admin
+    - path: /api/chat
+      service: chat
+    - path: /socket.io
+      service: chat
+    - path: /
+      service: frontend
+  tls:
+    enabled: false
+    # Secret holding the certificate (for example issued by cert-manager). Not used by the AWS ALB,
+    # which takes its certificate from ACM through annotations (see values-tls.example.yaml).
+    secretName: ""

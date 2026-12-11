@@ -1,0 +1,35 @@
+# Run with: helm test <release> -n <namespace>
+# Calls the health endpoint of every enabled service through its ClusterIP Service.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ printf "%s-smoke-test" .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "streamingapp.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  enableServiceLinks: false
+  containers:
+    - name: smoke-test
+      image: {{ include "streamingapp.utilityImage" . }}
+      imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+      command:
+        - sh
+        - -ec
+        - |
+          {{- range $name, $raw := .Values.services }}
+          {{- $svc := include "streamingapp.serviceValues" (dict "root" $ "name" $name) | fromYaml }}
+          {{- if $svc.enabled }}
+          echo "checking {{ $name }}"
+          wget -q -T 5 -O /dev/null http://{{ include "streamingapp.serviceName" (dict "root" $ "name" $name) }}:{{ $svc.port | int }}{{ $svc.healthPath }}
+          {{- end }}
+          {{- end }}
+          echo "all services healthy"
+      {{- with .Values.utilityImage.resources }}
+      resources:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,40 @@
+StreamingApp release "{{ .Release.Name }}" is deployed in namespace "{{ .Release.Namespace }}".
+
+1. Wait for the workloads:
+
+   kubectl -n {{ .Release.Namespace }} get pods
+   kubectl -n {{ .Release.Namespace }} rollout status deploy/auth
+
+2. Find the address of the application:
+{{- if .Values.ingress.enabled }}
+
+   kubectl -n {{ .Release.Namespace }} get ingress {{ .Values.ingress.name }}
+{{- if .Values.ingress.host }}
+
+   The Ingress answers for host "{{ .Values.ingress.host }}". Point that name at the ADDRESS shown
+   above (DNS record, or a line in your hosts file for local clusters), then open:
+
+   {{ ternary "https" "http" .Values.ingress.tls.enabled }}://{{ .Values.ingress.host }}/
+{{- else }}
+
+   Open http://<ADDRESS>/ once the load balancer is active (2-3 minutes on AWS).
+{{- end }}
+{{- else }}
+
+   Ingress is disabled. Use a port-forward for a quick look at the frontend:
+   kubectl -n {{ .Release.Namespace }} port-forward svc/frontend{{ .Values.serviceNameSuffix }} 8080:80
+{{- end }}
+{{- if not (include "streamingapp.clientUrls" .) }}
+
+WARNING: no public URL is configured, so the backends reject browser requests (CORS).
+Set the external origin and upgrade (scripts/deploy.sh does this automatically):
+
+   helm upgrade {{ .Release.Name }} <chart> -n {{ .Release.Namespace }} --reuse-values \
+     --set config.publicUrl=http://<ADDRESS>
+{{- end }}
+
+3. Check every service from inside the cluster:
+
+   helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+Routes: {{ range .Values.ingress.paths }}{{ .path }} -> {{ .service }}{{ $.Values.serviceNameSuffix }}   {{ end }}

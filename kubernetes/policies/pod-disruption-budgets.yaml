@@ -1,0 +1,100 @@
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: admin
+  namespace: streamingapp
+  labels:
+    app.kubernetes.io/name: streamingapp
+    app.kubernetes.io/instance: streamingapp
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/part-of: streamingapp
+    app.kubernetes.io/component: admin
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: streamingapp
+      app.kubernetes.io/instance: streamingapp
+      app.kubernetes.io/component: admin
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: auth
+  namespace: streamingapp
+  labels:
+    app.kubernetes.io/name: streamingapp
+    app.kubernetes.io/instance: streamingapp
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/part-of: streamingapp
+    app.kubernetes.io/component: auth
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: streamingapp
+      app.kubernetes.io/instance: streamingapp
+      app.kubernetes.io/component: auth
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: chat
+  namespace: streamingapp
+  labels:
+    app.kubernetes.io/name: streamingapp
+    app.kubernetes.io/instance: streamingapp
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/part-of: streamingapp
+    app.kubernetes.io/component: chat
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: streamingapp
+      app.kubernetes.io/instance: streamingapp
+      app.kubernetes.io/component: chat
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend
+  namespace: streamingapp
+  labels:
+    app.kubernetes.io/name: streamingapp
+    app.kubernetes.io/instance: streamingapp
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/part-of: streamingapp
+    app.kubernetes.io/component: frontend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: streamingapp
+      app.kubernetes.io/instance: streamingapp
+      app.kubernetes.io/component: frontend
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: streaming
+  namespace: streamingapp
+  labels:
+    app.kubernetes.io/name: streamingapp
+    app.kubernetes.io/instance: streamingapp
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/part-of: streamingapp
+    app.kubernetes.io/component: streaming
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: streamingapp
+      app.kubernetes.io/instance: streamingapp
+      app.kubernetes.io/component: streaming

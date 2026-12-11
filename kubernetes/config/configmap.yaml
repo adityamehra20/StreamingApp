@@ -1,0 +1,24 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: streamingapp-config
+  namespace: streamingapp
+  labels:
+    app.kubernetes.io/name: streamingapp
+    app.kubernetes.io/instance: streamingapp
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/part-of: streamingapp
+data:
+  CLIENT_URLS: "http://streamingapp.local"
+  AWS_REGION: "ap-south-1"
+  AWS_S3_BUCKET: ""
+  JWT_EXPIRES_IN: "24h"
+  MONGO_HOST: "mongo.streamingapp.svc"
+  MONGO_PORT: "27017"
+  MONGO_DB: "streamingapp"
+  ADMIN_PORT: "3003"
+  AUTH_PORT: "3001"
+  CHAT_PORT: "3004"
+  STREAMING_PORT: "3002"

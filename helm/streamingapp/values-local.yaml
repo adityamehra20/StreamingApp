@@ -1,0 +1,27 @@
+# Local clusters (Minikube, kind, Docker Desktop) for preliminary testing only.
+# The final deployment for this project runs on Amazon EKS (values-eks.yaml).
+#
+#   helm upgrade --install streamingapp helm/streamingapp -n streamingapp --create-namespace \
+#     -f helm/streamingapp/values-local.yaml -f helm/streamingapp/values-dockerhub.yaml \
+#     --set global.imageRegistry=docker.io/<dockerhub-user>
+#
+# Add "127.0.0.1 streamingapp.local" (or the Minikube IP) to your hosts file.
+
+config:
+  # No S3 on a laptop: browsing, login and chat work; upload and playback need a bucket and keys
+  s3Bucket: ""
+
+mongo:
+  storageClassName: ""
+  storageSize: 1Gi
+
+defaults:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+
+ingress:
+  # Empty = the cluster's default IngressClass
+  className: ""
+  host: streamingapp.local

@@ -1,0 +1,25 @@
+---
+# Headless Service: gives the StatefulSet a stable DNS name, mongo.<namespace>.svc
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+  namespace: streamingapp
+  labels:
+    app.kubernetes.io/name: streamingapp
+    app.kubernetes.io/instance: streamingapp
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/part-of: streamingapp
+    app.kubernetes.io/component: mongo
+spec:
+  clusterIP: None
+  ports:
+    - name: mongo
+      port: 27017
+      targetPort: mongo
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: streamingapp
+    app.kubernetes.io/instance: streamingapp
+    app.kubernetes.io/component: mongo

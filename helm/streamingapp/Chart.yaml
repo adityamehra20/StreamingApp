@@ -1,0 +1,14 @@
+apiVersion: v2
+name: streamingapp
+description: StreamingApp - auth, streaming, admin and chat microservices, React frontend, MongoDB and Redis behind a single Ingress
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.27.0-0"
+keywords:
+  - mern
+  - streaming
+  - eks
+home: https://github.com/UnpredictablePrashant/StreamingApp
+sources:
+  - https://github.com/UnpredictablePrashant/StreamingApp

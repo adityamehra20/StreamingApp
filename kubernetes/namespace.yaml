@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: streamingapp
+  labels:
+    app.kubernetes.io/part-of: streamingapp
+    # AWS Load Balancer Controller: a new pod is Ready only after the ALB reports it healthy
+    elbv2.k8s.aws/pod-readiness-gate-inject: enabled

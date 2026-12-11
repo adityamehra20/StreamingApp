@@ -1,0 +1,20 @@
+{{- range $name, $raw := .Values.services }}
+{{- $svc := include "streamingapp.serviceValues" (dict "root" $ "name" $name) | fromYaml }}
+{{- /* A budget on a single replica would block node drains, so it is only created for 2+ replicas */ -}}
+{{- if and $svc.enabled $svc.podDisruptionBudget.enabled (or $svc.autoscaling.enabled (gt ($svc.replicas | int) 1)) }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "streamingapp.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  minAvailable: {{ $svc.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "streamingapp.selectorLabels" (dict "root" $ "component" $name) | nindent 6 }}
+{{- end }}
+{{- end }}

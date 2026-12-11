@@ -1,0 +1,20 @@
+{{- if .Values.mongo.enabled }}
+# Headless Service: gives the StatefulSet a stable DNS name, mongo.<namespace>.svc
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.mongo.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "streamingapp.labels" . | nindent 4 }}
+    app.kubernetes.io/component: {{ .Values.mongo.name }}
+spec:
+  clusterIP: None
+  ports:
+    - name: mongo
+      port: {{ .Values.mongo.port | int }}
+      targetPort: mongo
+      protocol: TCP
+  selector:
+    {{- include "streamingapp.selectorLabels" (dict "root" $ "component" .Values.mongo.name) | nindent 4 }}
+{{- end }}
