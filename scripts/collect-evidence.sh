@@ -60,4 +60,19 @@ capture 17-cloudwatch-log-groups.txt "CloudWatch log groups" \
 capture 19-cloudwatch-alarms.txt "CloudWatch alarms" \
   aws cloudwatch describe-alarms --alarm-name-prefix "${PROJECT_NAME}-" --query 'MetricAlarms[].[AlarmName,StateValue,MetricName]' --output table
 
+# Smoke test through the public entry point. Set ADMIN_EMAIL/ADMIN_PASSWORD and SAMPLE_VIDEO/SAMPLE_THUMB
+# to include the upload and playback checks (KEEP_UPLOAD=1 leaves the sample video in the catalogue).
+host="$(ingress_host)"
+if [ -n "$host" ]; then
+  capture 09-smoke-test-eks.txt "Smoke test against the Ingress (http://$host)" bash scripts/smoke-test.sh "http://$host"
+fi
+
+# Reports written by other scripts (for example scale-test.sh) contain image URIs and ARNs
+for file in "$OUT"/*.txt; do
+  if grep -q "$AWS_ACCOUNT_ID" "$file"; then
+    redact < "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+    log "masked the account ID in $file"
+  fi
+done
+
 ok "Evidence saved in $OUT. Review the files before committing them."

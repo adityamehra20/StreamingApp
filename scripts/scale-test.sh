@@ -147,7 +147,7 @@ if [ "$DO_UPDATE" -eq 1 ]; then
       *":$NEW_TAG") step "Rolling update auth -> $NEW_TAG" PASS "image is now $new_image, rollout complete" ;;
       *)            step "Rolling update auth -> $NEW_TAG" FAIL "image is $new_image" ;;
     esac
-    $K rollout history deploy/auth | tail -n 5
+    helm -n "$NAMESPACE" history "$HELM_RELEASE" --max 5
   else
     warn "Rollout did not complete (is streaming-auth:$NEW_TAG published?). Old pods keep serving; rolling back."
     $K get pods -l app.kubernetes.io/component=auth
