@@ -27,7 +27,12 @@ const connect = () =>
     });
     const timer = setTimeout(() => reject(new Error('connect timeout')), TIMEOUT_MS);
     socket.on('connect', () => { clearTimeout(timer); resolve(socket); });
-    socket.on('connect_error', (error) => { clearTimeout(timer); reject(error); });
+    socket.on('connect_error', (error) => {
+      clearTimeout(timer);
+      // Surface the transport-level cause (for example "Unexpected server response: 502")
+      const cause = error?.description?.message || error?.description?.error?.message || error?.context?.statusText;
+      reject(new Error(cause ? `${error.message} (${cause})` : error.message));
+    });
   });
 
 const emitAck = (socket, event, payload) =>
