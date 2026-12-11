@@ -1,0 +1,6 @@
+# Helm release
+# Command : helm list -n streamingapp
+# Captured: 2026-12-11 20:57:43 UTC
+
+NAME        	NAMESPACE   	REVISION	UPDATED                              	STATUS  	CHART             	APP VERSION
+streamingapp	streamingapp	5       	2026-12-12 02:24:25.3688045 +0530 IST	deployed	streamingapp-1.0.0	1.0.0      

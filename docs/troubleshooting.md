@@ -43,6 +43,7 @@ kubectl -n streamingapp logs <pod> --previous         # what the process said be
 | `OOMKilled` | Raise `services.<name>.resources.limits.memory` |
 | Pods stay `Pending`, events say `Too many pods` or `Insufficient cpu` | The nodes are full. A `t3.medium` holds 17 pods. Scale the node group: `eksctl scale nodegroup --cluster streamingapp-eks --name app-nodes --nodes 4` |
 | Pod is `Running` but `0/1` and has a readiness gate | The ALB has not marked the target healthy yet. See the load balancer section |
+| A pod behind the ALB has no readiness gate (`READINESS GATES <none>`) | The gate is only injected into pods created after the ALB target groups exist, so pods from the very first `helm install` have none (seen on this project's EKS run for the frontend). Any rollout fixes it: `kubectl -n streamingapp rollout restart deploy/frontend` |
 
 ## Ingress and load balancer
 
@@ -81,6 +82,7 @@ kubectl -n streamingapp logs <pod> --previous         # what the process said be
 | Replica count jumped back after `helm upgrade` | The release values still say 2. Pass `--set services.streaming.replicas=4` with the upgrade |
 | `kubectl scale` is undone within seconds | An HPA manages that Deployment. Deploy without `--hpa` for the manual demonstration |
 | `scale-test.sh` stops with "Baseline is not clean" | The probe could not reach the application before any change was made. Fix the deployment (or the URL) first; nothing was modified |
+| Local stack or Jenkins "Validate images": chat test fails with `websocket error (Unexpected server response: 502)` | Nginx in the local gateway took both chat replicas out of rotation while they were starting. Fixed in `infrastructure/local/gateway.conf` (`max_fails=0`); update your checkout |
 
 ## Jenkins
 

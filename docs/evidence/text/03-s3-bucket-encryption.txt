@@ -1,6 +1,6 @@
 # S3 media bucket: default encryption
 # Command : aws s3api get-bucket-encryption --bucket streamingapp-media-<ACCOUNT_ID>-ap-south-1 --output table
-# Captured: 2026-12-11 19:37:25 UTC
+# Captured: 2026-12-11 20:57:33 UTC
 
 ------------------------------------------
 |           GetBucketEncryption          |

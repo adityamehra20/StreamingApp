@@ -1,0 +1,30 @@
+# CloudWatch alarms
+# Command : aws cloudwatch describe-alarms --alarm-name-prefix streamingapp- --query MetricAlarms[].[AlarmName,StateValue,MetricName] --output table
+# Captured: 2026-12-11 20:57:48 UTC
+
+---------------------------------------------------------------------------------------------
+|                                      DescribeAlarms                                       |
++-------------------------------------------+-----+-----------------------------------------+
+|  streamingapp-admin-memory-near-limit     |  OK |  pod_memory_utilization_over_pod_limit  |
+|  streamingapp-admin-no-running-pods       |  OK |  service_number_of_running_pods         |
+|  streamingapp-admin-restarts              |  OK |  pod_number_of_container_restarts       |
+|  streamingapp-alb-5xx                     |  OK |  HTTPCode_ELB_5XX_Count                 |
+|  streamingapp-alb-target-5xx              |  OK |  HTTPCode_Target_5XX_Count              |
+|  streamingapp-application-errors          |  OK |  ApplicationErrorCount                  |
+|  streamingapp-auth-memory-near-limit      |  OK |  pod_memory_utilization_over_pod_limit  |
+|  streamingapp-auth-no-running-pods        |  OK |  service_number_of_running_pods         |
+|  streamingapp-auth-restarts               |  OK |  pod_number_of_container_restarts       |
+|  streamingapp-chat-memory-near-limit      |  OK |  pod_memory_utilization_over_pod_limit  |
+|  streamingapp-chat-no-running-pods        |  OK |  service_number_of_running_pods         |
+|  streamingapp-chat-restarts               |  OK |  pod_number_of_container_restarts       |
+|  streamingapp-frontend-memory-near-limit  |  OK |  pod_memory_utilization_over_pod_limit  |
+|  streamingapp-frontend-no-running-pods    |  OK |  service_number_of_running_pods         |
+|  streamingapp-frontend-restarts           |  OK |  pod_number_of_container_restarts       |
+|  streamingapp-node-cpu-high               |  OK |  node_cpu_utilization                   |
+|  streamingapp-node-disk-high              |  OK |  node_filesystem_utilization            |
+|  streamingapp-node-failed                 |  OK |  cluster_failed_node_count              |
+|  streamingapp-node-memory-high            |  OK |  node_memory_utilization                |
+|  streamingapp-streaming-memory-near-limit |  OK |  pod_memory_utilization_over_pod_limit  |
+|  streamingapp-streaming-no-running-pods   |  OK |  service_number_of_running_pods         |
+|  streamingapp-streaming-restarts          |  OK |  pod_number_of_container_restarts       |
++-------------------------------------------+-----+-----------------------------------------+

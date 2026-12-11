@@ -16,9 +16,16 @@ ChatOps notifications.
 | --- | --- |
 | Application changes, Dockerfiles, Helm chart, manifests, scripts, Jenkinsfile, documentation | Written and committed |
 | Local validation (Docker Compose gateway stack, kind cluster, linters) | Executed, results in [docs/test-results.md](docs/test-results.md) |
-| Amazon ECR: five repositories, images `1.0.0` (and `streaming-auth:1.0.1`) | **Done**, verified with `aws ecr describe-images` |
-| Amazon S3 media bucket | **Done**: private, encrypted |
-| Docker Hub, EKS cluster, load balancer, Jenkins run, CloudWatch, ChatOps | **Not executed yet.** Needs the account owner; see [START-HERE.md](START-HERE.md) |
+| Amazon ECR: five repositories | **Done**: `1.0.0` from the workstation, `1.0.10`/`1.0.12`/`1.0.13` from Jenkins |
+| Amazon S3 media bucket | **Done**: private, encrypted, written by the pods through EKS Pod Identity |
+| Amazon EKS + ALB Ingress (Kubernetes 1.36, 3 nodes) | **Done**: 12 pods Running, `helm test` Succeeded, smoke test 18 of 18 through the ALB |
+| Scaling, rolling update, rollback, self-healing on EKS | **Done**: 0 of 995 probe requests failed |
+| Jenkins on EC2 | **Done**: build #12 started by a GitHub push; build #13 deployed `1.0.13` to EKS |
+| CloudWatch metrics, logs, alarms | **Done**: 22 alarms OK; error metric verified |
+| Docker Hub images | **Not executed** (needs the Docker Hub account) |
+| ChatOps (optional bonus) | **Not deployed** |
+
+Tested on 2026-12-11 (UTC). Evidence: [docs/evidence/](docs/evidence/README.md).
 
 Nothing in this repository claims a result that was not actually produced. Every test in
 [docs/test-results.md](docs/test-results.md) is marked Pass, Fail, Not Executed or Blocked.
@@ -305,12 +312,16 @@ folder, the other three from `backend/` with `-f backend/<service>/Dockerfile`.
 ### Amazon ECR references
 
 ```
-<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-auth:1.0.0
-<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-stream:1.0.0
-<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-admin:1.0.0
-<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-chat:1.0.0
-<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-frontend:1.0.0
+<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-auth:1.0.13
+<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-stream:1.0.13
+<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-admin:1.0.13
+<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-chat:1.0.13
+<account-id>.dkr.ecr.ap-south-1.amazonaws.com/streaming-frontend:1.0.13
 ```
+
+`1.0.13` is the version running on EKS (built and deployed by Jenkins build #13). Every repository
+also holds `1.0.0` (first push from the workstation), `1.0.10` and `1.0.12`. The account ID is
+masked here; `aws ecr describe-repositories` prints the full URIs.
 
 ### Docker Hub images
 
@@ -459,14 +470,16 @@ Summary of the results recorded so far (details and the full 24-test plan in
 
 | Scope | Result |
 | --- | --- |
-| Five images build | Pass (local) |
-| Static checks, chart lint, schema validation for six value combinations | Pass (local) |
-| Smoke test behind the local gateway | 15 pass, 0 fail, 3 skipped (need S3) |
-| Smoke test through a Kubernetes Ingress on a local kind cluster | 15 pass, 0 fail, 3 skipped (need S3) |
-| Scale to 4, rolling update to 1.0.1, rollback, self-healing on kind | Pass, 0 of 610 probe requests failed |
-| MongoDB data after a pod restart on kind | Pass |
+| Five images build (workstation and Jenkins on EC2) | Pass |
+| Static checks, chart lint, schema validation for six value combinations | Pass |
 | Images published to Amazon ECR | Pass |
-| Docker Hub, EKS, Jenkins run, CloudWatch, ChatOps | Not executed yet |
+| Jenkins: webhook-triggered build, deploy build to EKS | Pass (builds #12, #13; #11 failed, cause fixed) |
+| EKS: 12 pods Running and Ready, `helm test` | Pass |
+| Smoke test through the ALB (routes, WebSocket, CORS, register, login, JWT, upload to S3, catalogue, playback, chat across replicas) | 18 pass, 0 fail |
+| Scale to 4, rolling update, Helm rollback, self-healing on EKS | Pass, 0 of 995 probe requests failed |
+| MongoDB data after a pod restart (EBS gp3) | Pass |
+| CloudWatch metrics, application logs, alarms, error metric | Pass |
+| Docker Hub, ChatOps | Not executed |
 
 ## Security
 
@@ -486,8 +499,8 @@ Summary of the results recorded so far (details and the full 24-test plan in
 ## Known limitations
 
 - **HTTP only** until a domain and certificate are added.
-- **MongoDB is a single replica.** Restarting it causes a short API outage (measured on kind: one
-  failed request during the restart).
+- **MongoDB is a single replica.** Restarting it causes a short API outage (measured on EKS: 2 of
+  9 streaming requests timed out during the restart).
 - **Redis is a single instance without persistence.** It only carries live chat fan-out.
 - **Chat reconnects.** When a chat pod is replaced, the browser reconnects but the page does not
   rejoin its room by itself (application behaviour, found by reading the code, not changed here).
@@ -498,9 +511,9 @@ Summary of the results recorded so far (details and the full 24-test plan in
 - **The frontend container starts as root** to bind port 80 (official Nginx image), with a reduced
   capability set.
 - **Smoke-test users stay in the database**; the application has no delete-user endpoint.
-- **Not yet verified on AWS**: the EKS deployment, load balancer, S3 upload and playback, Jenkins
-  run and CloudWatch (see the status table above).
-- Helm 3.22 was used for validation. Helm 4 was not tested.
+- **Not executed**: Docker Hub publishing (needs the account), the optional ChatOps integration,
+  the run on the academic Jenkins.
+- Helm 3.22 was used. Helm 4 was not tested.
 
 ## Troubleshooting
 
@@ -537,9 +550,11 @@ distributed tracing, SLO-based alerting and longer log retention with archiving.
 The project delivers a reproducible path from source code to a running, monitored deployment:
 Dockerfiles for five services, a Jenkins pipeline that builds, tests and publishes them, a Helm
 chart that installs the whole stack with one command, and scripts that provision and remove the
-AWS side. The parts that can be verified without the cluster have been verified, the images are in Amazon
-ECR, and the results are recorded. The EKS run, the screenshots and the final test results are the
-remaining steps, and [START-HERE.md](START-HERE.md) lists them in order.
+AWS side. It has been run on AWS: the stack serves traffic through an Application Load Balancer on
+Amazon EKS, Jenkins builds on every push and deploys on request, scaling and rolling updates were
+measured with zero failed requests, and CloudWatch collects metrics, logs and alarms. Publishing
+to Docker Hub and the optional ChatOps integration are the remaining items
+([docs/test-results.md](docs/test-results.md)).
 
 ## Credits and license
 

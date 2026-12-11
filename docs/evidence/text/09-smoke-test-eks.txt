@@ -1,0 +1,50 @@
+# Smoke test against the Ingress (http://k8s-streamin-streamin-ec1ff2e0b5-1706534793.ap-south-1.elb.amazonaws.com)
+# Command : bash scripts/smoke-test.sh http://k8s-streamin-streamin-ec1ff2e0b5-1706534793.ap-south-1.elb.amazonaws.com
+# Captured: 2026-12-11 20:57:51 UTC
+
+[1;34m[02:27:53][0m Smoke test against http://k8s-streamin-streamin-ec1ff2e0b5-1706534793.ap-south-1.elb.amazonaws.com
+[1;32mPASS[0m TC-09a  Frontend loads at /
+[1;32mPASS[0m TC-09b  SPA route /browse survives a page refresh
+[1;32mPASS[0m TC-09c  Frontend JavaScript bundle is served
+[1;32mPASS[0m TC-08a  Route /api/auth reaches authService
+[1;32mPASS[0m TC-08b  Route /api/streaming reaches streamingService
+[1;32mPASS[0m TC-08c  Route /api/admin reaches adminService
+[1;32mPASS[0m TC-08d  Route /api/chat reaches chatService
+[1;32mPASS[0m TC-08e  Route /socket.io upgrades to WebSocket
+[1;32mPASS[0m TC-10   New user can register
+[1;32mPASS[0m TC-11a  User can log in and receives a JWT
+[1;32mPASS[0m TC-11b  JWT is accepted by authService (/verify)
+[1;32mPASS[0m TC-11c  JWT is verified by adminService (role check)
+[1;32mPASS[0m TC-11d  JWT is accepted by chatService (/history)
+[1;32mPASS[0m TC-08f  CORS rejects an origin that is not allowed
+[1;32mPASS[0m TC-15   Chat message reaches a second client
+[1;32mPASS[0m TC-12   Admin uploads a video and thumbnail
+[1;32mPASS[0m TC-13   Uploaded video appears in the catalogue
+[1;32mPASS[0m TC-14   Uploaded video plays (HTTP range request)
+
+Smoke test report
+Target : http://k8s-streamin-streamin-ec1ff2e0b5-1706534793.ap-south-1.elb.amazonaws.com
+Date   : 2026-12-11 20:58:11 UTC
+
+ID      | Check                                                | Res  | Detail
+--------+------------------------------------------------------+------+---------------------------
+TC-09a  | Frontend loads at /                                  | PASS | HTTP 200, React root element present
+TC-09b  | SPA route /browse survives a page refresh            | PASS | HTTP 200 (index.html fallback)
+TC-09c  | Frontend JavaScript bundle is served                 | PASS | HTTP 200
+TC-08a  | Route /api/auth reaches authService                  | PASS | HTTP 401 JSON without token
+TC-08b  | Route /api/streaming reaches streamingService        | PASS | HTTP 200, catalogue JSON
+TC-08c  | Route /api/admin reaches adminService                | PASS | HTTP 401 without token
+TC-08d  | Route /api/chat reaches chatService                  | PASS | HTTP 401 without token
+TC-08e  | Route /socket.io upgrades to WebSocket               | PASS | HTTP 101 Switching Protocols
+TC-10   | New user can register                                | PASS | HTTP 201
+TC-11a  | User can log in and receives a JWT                   | PASS | HTTP 200, three-part token
+TC-11b  | JWT is accepted by authService (/verify)             | PASS | HTTP 200
+TC-11c  | JWT is verified by adminService (role check)         | PASS | HTTP 403 for a non-admin user
+TC-11d  | JWT is accepted by chatService (/history)            | PASS | HTTP 200
+TC-08f  | CORS rejects an origin that is not allowed           | PASS | HTTP 500
+TC-15   | Chat message reaches a second client                 | PASS | chat broadcast: 8/8 rounds delivered
+TC-12   | Admin uploads a video and thumbnail                  | PASS | stored in S3, video id 6b1c63e184ccc9b6cf6d0ac0
+TC-13   | Uploaded video appears in the catalogue              | PASS | id found in /api/streaming/videos
+TC-14   | Uploaded video plays (HTTP range request)            | PASS | stream HTTP 206, thumbnail HTTP 200
+
+Failed checks: 0

@@ -1,0 +1,12 @@
+# CloudWatch log groups
+# Command : aws logs describe-log-groups --log-group-name-prefix /aws/containerinsights/streamingapp-eks --query logGroups[].[logGroupName,retentionInDays,storedBytes] --output table
+# Captured: 2026-12-11 20:57:47 UTC
+
+-------------------------------------------------------------------
+|                        DescribeLogGroups                        |
++-------------------------------------------------------+----+----+
+|  /aws/containerinsights/streamingapp-eks/application  |  7 |  0 |
+|  /aws/containerinsights/streamingapp-eks/dataplane    |  7 |  0 |
+|  /aws/containerinsights/streamingapp-eks/host         |  7 |  0 |
+|  /aws/containerinsights/streamingapp-eks/performance  |  7 |  0 |
++-------------------------------------------------------+----+----+

@@ -1,0 +1,17 @@
+# EKS add-ons
+# Command : aws eks list-addons --cluster-name streamingapp-eks --output table
+# Captured: 2026-12-11 20:57:37 UTC
+
+---------------------------------------
+|             ListAddons              |
++-------------------------------------+
+||              addons               ||
+|+-----------------------------------+|
+||  amazon-cloudwatch-observability  ||
+||  aws-ebs-csi-driver               ||
+||  coredns                          ||
+||  eks-pod-identity-agent           ||
+||  kube-proxy                       ||
+||  metrics-server                   ||
+||  vpc-cni                          ||
+|+-----------------------------------+|

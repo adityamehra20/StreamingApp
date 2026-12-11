@@ -1,0 +1,72 @@
+﻿# Jenkins pipeline 'streamingapp' on the Jenkins EC2 instance (Jenkins 2.580.3)
+# Source  : Jenkins REST API /job/streamingapp/<n>/api/json and /wfapi/describe
+# Captured: 2026-12-11 20:58:38 UTC
+
+Build #10: SUCCESS  (2026-12-11 20:15 UTC, 326s)
+  Cause : Started from command line by admin
+  Params: (first build - parameters not registered yet, Jenkinsfile defaults)
+    Checkout                     SUCCESS          2s
+    Validate environment         SUCCESS          2s
+    Code checks                  SUCCESS          5s
+    Build images                 SUCCESS        215s
+    Validate images              SUCCESS         60s
+    ECR login                    SUCCESS          3s
+    Tag images                   SUCCESS          1s
+    Push to ECR                  SUCCESS         10s
+    Push to Docker Hub           NOT_EXECUTED     0s
+    Helm lint and template       SUCCESS          6s
+    Deploy to EKS                NOT_EXECUTED     0s
+    Verify deployment            NOT_EXECUTED     0s
+    Declarative: Post Actions    SUCCESS          5s
+
+Build #11: FAILURE  (2026-12-11 20:30 UTC, 60s)
+  Cause : Started from command line by admin
+  Params: IMAGE_TAG=(1.0.11) PUSH_TO_ECR=True DEPLOY_TO_EKS=True PUSH_TO_DOCKERHUB=False
+    Checkout                     SUCCESS          1s
+    Validate environment         SUCCESS          2s
+    Code checks                  SUCCESS          5s
+    Build images                 SUCCESS          9s
+    Validate images              FAILED          32s
+    ECR login                    FAILED           0s
+    Tag images                   FAILED           0s
+    Push to ECR                  FAILED           0s
+    Push to Docker Hub           FAILED           0s
+    Helm lint and template       FAILED           0s
+    Deploy to EKS                FAILED           0s
+    Verify deployment            FAILED           0s
+    Declarative: Post Actions    SUCCESS          4s
+
+Build #12: SUCCESS  (2026-12-11 20:42 UTC, 81s)
+  Cause : Started by GitHub push by adityamehra20
+  Params: IMAGE_TAG=(1.0.12) PUSH_TO_ECR=True DEPLOY_TO_EKS=False PUSH_TO_DOCKERHUB=False
+    Checkout                     SUCCESS          1s
+    Validate environment         SUCCESS          2s
+    Code checks                  SUCCESS          5s
+    Build images                 SUCCESS          9s
+    Validate images              SUCCESS         32s
+    ECR login                    SUCCESS          2s
+    Tag images                   SUCCESS          1s
+    Push to ECR                  SUCCESS         10s
+    Push to Docker Hub           NOT_EXECUTED     0s
+    Helm lint and template       SUCCESS          6s
+    Deploy to EKS                NOT_EXECUTED     0s
+    Verify deployment            NOT_EXECUTED     0s
+    Declarative: Post Actions    SUCCESS          4s
+
+Build #13: SUCCESS  (2026-12-11 20:43 UTC, 198s)
+  Cause : Started from command line by admin
+  Params: IMAGE_TAG=(1.0.13) PUSH_TO_ECR=True DEPLOY_TO_EKS=True PUSH_TO_DOCKERHUB=False
+    Checkout                     SUCCESS          0s
+    Validate environment         SUCCESS          2s
+    Code checks                  SUCCESS          5s
+    Build images                 SUCCESS          8s
+    Validate images              SUCCESS         33s
+    ECR login                    SUCCESS          2s
+    Tag images                   SUCCESS          1s
+    Push to ECR                  SUCCESS          9s
+    Push to Docker Hub           NOT_EXECUTED     0s
+    Helm lint and template       SUCCESS          4s
+    Deploy to EKS                SUCCESS        104s
+    Verify deployment            SUCCESS         18s
+    Declarative: Post Actions    SUCCESS          3s
+

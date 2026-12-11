@@ -1,6 +1,6 @@
 # Amazon ECR repositories
 # Command : aws ecr describe-repositories --query repositories[?starts_with(repositoryName, `streaming-`)].[repositoryName,repositoryUri] --output table
-# Captured: 2026-12-11 19:37:14 UTC
+# Captured: 2026-12-11 20:57:21 UTC
 
 --------------------------------------------------------------------------------------------
 |                                   DescribeRepositories                                   |

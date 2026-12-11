@@ -1,0 +1,8 @@
+﻿# GitHub webhook that triggers the Jenkins pipeline
+# Source  : gh api repos/<user>/StreamingApp/hooks and .../hooks/<id>/deliveries
+# Captured: 2026-12-11 20:58:57 UTC
+
+Webhook 723867345: http://ec2-3-110-115-200.ap-south-1.compute.amazonaws.com:8080/github-webhook/  events=push  content_type=json  active=True
+Deliveries:
+  2026-12-11T20:42:07.459Z  event=push  HTTP 200 OK
+  2026-12-11T20:06:12.302Z  event=ping  HTTP 200 OK

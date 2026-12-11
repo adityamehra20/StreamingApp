@@ -1,0 +1,71 @@
+# kubectl get pods,svc,ingress -A
+# Command : kubectl get pods,svc,ingress -A
+# Captured: 2026-12-11 20:57:40 UTC
+
+NAMESPACE           NAME                                                                  READY   STATUS    RESTARTS   AGE
+amazon-cloudwatch   pod/amazon-cloudwatch-observability-controller-manager-5d46445gzrkf   1/1     Running   0          25m
+amazon-cloudwatch   pod/cloudwatch-agent-bcp7g                                            1/1     Running   0          25m
+amazon-cloudwatch   pod/cloudwatch-agent-dq9rr                                            1/1     Running   0          25m
+amazon-cloudwatch   pod/cloudwatch-agent-qwn6p                                            1/1     Running   0          25m
+amazon-cloudwatch   pod/fluent-bit-9dhwp                                                  1/1     Running   0          25m
+amazon-cloudwatch   pod/fluent-bit-brzpv                                                  1/1     Running   0          25m
+amazon-cloudwatch   pod/fluent-bit-z8bxj                                                  1/1     Running   0          25m
+kube-system         pod/aws-load-balancer-controller-f459b959b-tl66h                      1/1     Running   0          37m
+kube-system         pod/aws-load-balancer-controller-f459b959b-vsqbp                      1/1     Running   0          37m
+kube-system         pod/aws-node-dlcsh                                                    2/2     Running   0          44m
+kube-system         pod/aws-node-g62lw                                                    2/2     Running   0          44m
+kube-system         pod/aws-node-q8rf5                                                    2/2     Running   0          44m
+kube-system         pod/coredns-59bb88bbff-cdpp9                                          1/1     Running   0          48m
+kube-system         pod/coredns-59bb88bbff-kb9tw                                          1/1     Running   0          48m
+kube-system         pod/ebs-csi-controller-5b6c8fb47d-tdppq                               6/6     Running   0          43m
+kube-system         pod/ebs-csi-controller-5b6c8fb47d-xtsd5                               6/6     Running   0          43m
+kube-system         pod/ebs-csi-node-jkt67                                                3/3     Running   0          43m
+kube-system         pod/ebs-csi-node-qmxwx                                                3/3     Running   0          43m
+kube-system         pod/ebs-csi-node-vzfqv                                                3/3     Running   0          43m
+kube-system         pod/eks-pod-identity-agent-6jjsx                                      1/1     Running   0          44m
+kube-system         pod/eks-pod-identity-agent-rf79b                                      1/1     Running   0          44m
+kube-system         pod/eks-pod-identity-agent-v4k2q                                      1/1     Running   0          44m
+kube-system         pod/kube-proxy-gfwqg                                                  1/1     Running   0          44m
+kube-system         pod/kube-proxy-t87gf                                                  1/1     Running   0          44m
+kube-system         pod/kube-proxy-v4679                                                  1/1     Running   0          44m
+kube-system         pod/metrics-server-6b67785ff5-5rzr9                                   1/1     Running   0          42m
+kube-system         pod/metrics-server-6b67785ff5-vgvcb                                   1/1     Running   0          42m
+streamingapp        pod/admin-768dc689fb-vtmj7                                            1/1     Running   0          12m
+streamingapp        pod/admin-768dc689fb-w9z9k                                            1/1     Running   0          11m
+streamingapp        pod/auth-7c85cd7d79-2j77l                                             1/1     Running   0          2m51s
+streamingapp        pod/auth-7c85cd7d79-whl58                                             1/1     Running   0          3m14s
+streamingapp        pod/chat-54585dd9b8-58h2r                                             1/1     Running   0          11m
+streamingapp        pod/chat-54585dd9b8-bbnpq                                             1/1     Running   0          12m
+streamingapp        pod/frontend-59c5d8cff-vzlwm                                          1/1     Running   0          12m
+streamingapp        pod/frontend-59c5d8cff-zcjdz                                          1/1     Running   0          12m
+streamingapp        pod/mongo-0                                                           1/1     Running   0          94s
+streamingapp        pod/redis-6fb7bb8bff-gk6cs                                            1/1     Running   0          35m
+streamingapp        pod/streaming-75647b649f-lpb74                                        1/1     Running   0          5m6s
+streamingapp        pod/streaming-75647b649f-q5gh8                                        1/1     Running   0          2m4s
+
+NAMESPACE           NAME                                                             TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)                                                 AGE
+amazon-cloudwatch   service/amazon-cloudwatch-observability-webhook-service          ClusterIP   10.100.134.35    <none>        443/TCP                                                 25m
+amazon-cloudwatch   service/cloudwatch-agent                                         ClusterIP   10.100.102.82    <none>        4317/TCP,4318/TCP,4315/TCP,4316/TCP,2000/TCP,4311/TCP   25m
+amazon-cloudwatch   service/cloudwatch-agent-headless                                ClusterIP   None             <none>        4315/TCP,4316/TCP,2000/TCP,4311/TCP,4317/TCP,4318/TCP   25m
+amazon-cloudwatch   service/cloudwatch-agent-monitoring                              ClusterIP   10.100.221.1     <none>        8888/TCP                                                25m
+amazon-cloudwatch   service/cloudwatch-agent-windows                                 ClusterIP   10.100.133.29    <none>        4315/TCP,4316/TCP,2000/TCP,4311/TCP                     25m
+amazon-cloudwatch   service/cloudwatch-agent-windows-container-insights-monitoring   ClusterIP   10.100.124.87    <none>        8888/TCP                                                25m
+amazon-cloudwatch   service/cloudwatch-agent-windows-headless                        ClusterIP   None             <none>        4316/TCP,2000/TCP,4311/TCP,4315/TCP                     25m
+amazon-cloudwatch   service/cloudwatch-agent-windows-monitoring                      ClusterIP   10.100.121.142   <none>        8888/TCP                                                25m
+amazon-cloudwatch   service/dcgm-exporter-service                                    ClusterIP   10.100.240.28    <none>        9400/TCP                                                25m
+amazon-cloudwatch   service/neuron-monitor-service                                   ClusterIP   10.100.13.178    <none>        8000/TCP                                                25m
+default             service/kubernetes                                               ClusterIP   10.100.0.1       <none>        443/TCP                                                 51m
+kube-system         service/aws-load-balancer-webhook-service                        ClusterIP   10.100.158.253   <none>        443/TCP                                                 37m
+kube-system         service/eks-extension-metrics-api                                ClusterIP   10.100.199.187   <none>        443/TCP                                                 51m
+kube-system         service/kube-dns                                                 ClusterIP   10.100.0.10      <none>        53/UDP,53/TCP,9153/TCP                                  48m
+kube-system         service/metrics-server                                           ClusterIP   10.100.74.12     <none>        443/TCP                                                 42m
+streamingapp        service/admin-svc                                                ClusterIP   10.100.21.76     <none>        3003/TCP                                                35m
+streamingapp        service/auth-svc                                                 ClusterIP   10.100.86.193    <none>        3001/TCP                                                35m
+streamingapp        service/chat-svc                                                 ClusterIP   10.100.112.242   <none>        3004/TCP                                                35m
+streamingapp        service/frontend-svc                                             ClusterIP   10.100.134.227   <none>        80/TCP                                                  35m
+streamingapp        service/mongo                                                    ClusterIP   None             <none>        27017/TCP                                               35m
+streamingapp        service/redis                                                    ClusterIP   10.100.87.125    <none>        6379/TCP                                                35m
+streamingapp        service/streaming-svc                                            ClusterIP   10.100.189.170   <none>        3002/TCP                                                35m
+
+NAMESPACE      NAME                                     CLASS   HOSTS   ADDRESS                                                                    PORTS   AGE
+streamingapp   ingress.networking.k8s.io/streamingapp   alb     *       k8s-streamin-streamin-ec1ff2e0b5-1706534793.ap-south-1.elb.amazonaws.com   80      35m

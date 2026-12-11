@@ -13,14 +13,19 @@ to screenshot, and what to do when it goes wrong.
 | 2. AWS login | Done once; the session expires, so repeat it at the start of each working day |
 | 3. Project settings | Done (`config/project.env` exists; add your Docker Hub user) |
 | 5. Build and test the images locally | Done, all checks passed |
-| 7. Amazon ECR: repositories and images | **Done**: five repositories, tag `1.0.0` everywhere, `1.0.1` for auth |
-| 8. Amazon S3 bucket | **Done**: private, encrypted |
-| 4, 6, 9 to 18 | **To do** |
+| 7. Amazon ECR: repositories and images | **Done** |
+| 8. Amazon S3 bucket | **Done** |
+| 9. EKS cluster | **Done** (2026-12-11) |
+| 10. Add-ons, secret, deploy | **Done** |
+| 11. Use the application | **Done**: smoke test 18 of 18; browser screenshots taken |
+| 12. Scaling and rolling update | **Done**: 0 of 995 requests failed |
+| 13. Monitoring and logging | **Done** - confirm the SNS e-mail subscription |
+| 14. Jenkins on EC2 | **Done**: webhook build #12, deploy build #13. Academic Jenkins (Part B): **to do** |
+| 16. Evidence | Text evidence and app/Jenkins screenshots **done**; AWS console screenshots **to do** |
+| 4, 6 (Docker Hub), 15 (ChatOps, optional), 17 (merge and submit), 18 (cleanup) | **To do** |
 
-Time needed for the rest: about three to four hours, of which roughly one hour is waiting.
-Cost while the cluster is up: about 8 to 11 US dollars per day (see
-[docs/cost-estimate.md](docs/cost-estimate.md)). Plan to do steps 9 to 16 in one or two sittings
-and to clean up (step 18) when the evaluation is over.
+The EKS cluster and the Jenkins server are running now and cost about 10 to 11 US dollars per day
+(see [docs/cost-estimate.md](docs/cost-estimate.md)). Clean up (step 18) when the evaluation is over.
 
 ## How to run commands
 

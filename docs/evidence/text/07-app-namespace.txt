@@ -1,0 +1,50 @@
+# Application namespace
+# Command : kubectl -n streamingapp get deploy,statefulset,pods,svc,ingress,pvc,pdb,hpa -o wide
+# Captured: 2026-12-11 20:57:41 UTC
+
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                    SELECTOR
+deployment.apps/admin       2/2     2            2           35m   admin        <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-admin:1.0.13      app.kubernetes.io/component=admin,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+deployment.apps/auth        2/2     2            2           35m   auth         <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-auth:1.0.13       app.kubernetes.io/component=auth,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+deployment.apps/chat        2/2     2            2           35m   chat         <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-chat:1.0.13       app.kubernetes.io/component=chat,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+deployment.apps/frontend    2/2     2            2           35m   frontend     <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-frontend:1.0.13   app.kubernetes.io/component=frontend,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+deployment.apps/redis       1/1     1            1           35m   redis        redis:8.4-alpine                                                          app.kubernetes.io/component=redis,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+deployment.apps/streaming   2/2     2            2           35m   streaming    <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/streaming-stream:1.0.13     app.kubernetes.io/component=streaming,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+
+NAME                     READY   AGE   CONTAINERS   IMAGES
+statefulset.apps/mongo   1/1     35m   mongo        mongo:7.0
+
+NAME                             READY   STATUS    RESTARTS   AGE     IP               NODE                                            NOMINATED NODE   READINESS GATES
+pod/admin-768dc689fb-vtmj7       1/1     Running   0          12m     192.168.26.21    ip-192-168-17-184.ap-south-1.compute.internal   <none>           1/1
+pod/admin-768dc689fb-w9z9k       1/1     Running   0          11m     192.168.84.190   ip-192-168-84-197.ap-south-1.compute.internal   <none>           1/1
+pod/auth-7c85cd7d79-2j77l        1/1     Running   0          2m52s   192.168.33.46    ip-192-168-43-122.ap-south-1.compute.internal   <none>           1/1
+pod/auth-7c85cd7d79-whl58        1/1     Running   0          3m15s   192.168.72.109   ip-192-168-84-197.ap-south-1.compute.internal   <none>           1/1
+pod/chat-54585dd9b8-58h2r        1/1     Running   0          11m     192.168.45.1     ip-192-168-43-122.ap-south-1.compute.internal   <none>           1/1
+pod/chat-54585dd9b8-bbnpq        1/1     Running   0          12m     192.168.86.191   ip-192-168-84-197.ap-south-1.compute.internal   <none>           1/1
+pod/frontend-59c5d8cff-vzlwm     1/1     Running   0          12m     192.168.74.186   ip-192-168-84-197.ap-south-1.compute.internal   <none>           1/1
+pod/frontend-59c5d8cff-zcjdz     1/1     Running   0          12m     192.168.54.254   ip-192-168-43-122.ap-south-1.compute.internal   <none>           1/1
+pod/mongo-0                      1/1     Running   0          95s     192.168.63.14    ip-192-168-43-122.ap-south-1.compute.internal   <none>           <none>
+pod/redis-6fb7bb8bff-gk6cs       1/1     Running   0          35m     192.168.0.162    ip-192-168-17-184.ap-south-1.compute.internal   <none>           <none>
+pod/streaming-75647b649f-lpb74   1/1     Running   0          5m7s    192.168.36.251   ip-192-168-43-122.ap-south-1.compute.internal   <none>           1/1
+pod/streaming-75647b649f-q5gh8   1/1     Running   0          2m5s    192.168.17.10    ip-192-168-17-184.ap-south-1.compute.internal   <none>           1/1
+
+NAME                    TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)     AGE   SELECTOR
+service/admin-svc       ClusterIP   10.100.21.76     <none>        3003/TCP    35m   app.kubernetes.io/component=admin,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+service/auth-svc        ClusterIP   10.100.86.193    <none>        3001/TCP    35m   app.kubernetes.io/component=auth,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+service/chat-svc        ClusterIP   10.100.112.242   <none>        3004/TCP    35m   app.kubernetes.io/component=chat,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+service/frontend-svc    ClusterIP   10.100.134.227   <none>        80/TCP      35m   app.kubernetes.io/component=frontend,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+service/mongo           ClusterIP   None             <none>        27017/TCP   35m   app.kubernetes.io/component=mongo,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+service/redis           ClusterIP   10.100.87.125    <none>        6379/TCP    35m   app.kubernetes.io/component=redis,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+service/streaming-svc   ClusterIP   10.100.189.170   <none>        3002/TCP    35m   app.kubernetes.io/component=streaming,app.kubernetes.io/instance=streamingapp,app.kubernetes.io/name=streamingapp
+
+NAME                                     CLASS   HOSTS   ADDRESS                                                                    PORTS   AGE
+ingress.networking.k8s.io/streamingapp   alb     *       k8s-streamin-streamin-ec1ff2e0b5-1706534793.ap-south-1.elb.amazonaws.com   80      35m
+
+NAME                                 STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/data-mongo-0   Bound    pvc-a5d5907e-4fb3-442d-90a7-62258c28d2d7   5Gi        RWO            gp3            <unset>                 35m   Filesystem
+
+NAME                                   MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/admin       1               N/A               1                     35m
+poddisruptionbudget.policy/auth        1               N/A               1                     35m
+poddisruptionbudget.policy/chat        1               N/A               1                     35m
+poddisruptionbudget.policy/frontend    1               N/A               1                     35m
+poddisruptionbudget.policy/streaming   1               N/A               1                     35m

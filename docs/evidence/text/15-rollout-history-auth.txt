@@ -1,0 +1,11 @@
+# Rollout history of the auth Deployment
+# Command : kubectl -n streamingapp rollout history deploy/auth
+# Captured: 2026-12-11 20:57:45 UTC
+
+deployment.apps/auth 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+4         <none>
+5         <none>
+
