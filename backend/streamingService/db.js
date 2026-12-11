@@ -4,7 +4,8 @@ const connectDB = async () => {
   try {
     const uri = process.env.MONGO_URI || 'mongodb://localhost:27017/streamingapp';
     if (!mongoose.connection.readyState) {
-      console.log('[streaming/db] Connecting to MongoDB at:', uri);
+      // Never print database credentials to the logs
+      console.log('[streaming/db] Connecting to MongoDB at:', uri.replace(/\/\/[^@/]+@/, '//***:***@'));
       await mongoose.connect(uri, {
         useNewUrlParser: true,
         useUnifiedTopology: true,

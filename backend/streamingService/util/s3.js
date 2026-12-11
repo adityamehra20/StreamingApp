@@ -25,7 +25,9 @@ const buildPublicUrl = (key) => {
     return key;
   }
 
-  const base = process.env.STREAMING_PUBLIC_URL?.replace(/\/$/, '') || 'http://localhost:3002';
+  // Unset keeps the local default. Set to "/" to get same-origin relative URLs (used behind an Ingress).
+  const configured = process.env.STREAMING_PUBLIC_URL;
+  const base = configured === undefined ? 'http://localhost:3002' : configured.replace(/\/$/, '');
   return `${base}/api/streaming/thumbnails/${encodeURI(key)}`;
 };
 

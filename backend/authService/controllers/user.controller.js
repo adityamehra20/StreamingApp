@@ -289,13 +289,19 @@ const verificationEmailTrigger = async (req,res) => {
 
 const verificationEmail = async (verificationToken, email) => {
   try {
+    // SMTP settings come from the environment; credentials must never live in source code
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      console.warn('SMTP is not configured - skipping verification email');
+      return;
+    }
+
     const transporter = nodemailer.createTransport({
-      host: "smtp.forwardemail.net",
-      port: 465,
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT) || 465,
       secure: true,
       auth: {
-        user: "prashantdey@mailsire.com",
-        pass: "Prashant123",
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
       }
     });
 

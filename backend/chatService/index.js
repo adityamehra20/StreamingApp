@@ -186,6 +186,36 @@ app.use((err, req, res, next) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Chat service listening on port ${PORT}`);
-});
+// With more than one replica, Socket.IO rooms must be shared between processes.
+// When REDIS_URL is set, broadcasts go through Redis pub/sub so every replica delivers them.
+// Without REDIS_URL the service behaves exactly as before (single replica only).
+const setupRedisAdapter = async () => {
+  const redisUrl = process.env.REDIS_URL;
+  if (!redisUrl) {
+    console.log('REDIS_URL not set - using in-memory Socket.IO adapter (run a single replica)');
+    return;
+  }
+
+  const { createClient } = require('redis');
+  const { createAdapter } = require('@socket.io/redis-adapter');
+
+  const pubClient = createClient({ url: redisUrl });
+  const subClient = pubClient.duplicate();
+  pubClient.on('error', (error) => console.error('Redis pub client error:', error.message));
+  subClient.on('error', (error) => console.error('Redis sub client error:', error.message));
+
+  await Promise.all([pubClient.connect(), subClient.connect()]);
+  io.adapter(createAdapter(pubClient, subClient));
+  console.log('Socket.IO Redis adapter enabled');
+};
+
+setupRedisAdapter()
+  .catch((error) => {
+    console.error('Failed to initialise Redis adapter:', error.message);
+    process.exit(1);
+  })
+  .then(() => {
+    server.listen(PORT, () => {
+      console.log(`Chat service listening on port ${PORT}`);
+    });
+  });

@@ -36,6 +36,8 @@ const userRoute = require('./routes/user.route');
 
 app.use('/health', healthCheckRoute);
 app.use('/api', userRoute); // Changed from /apiv1 to /api
+// Same routes under /api/auth so a path-based Ingress can route /api/auth/* here without rewrites
+app.use('/api/auth', userRoute);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
