@@ -429,20 +429,19 @@ Full instructions: [docs/jenkins-setup.md](docs/jenkins-setup.md). Short version
    bash infrastructure/jenkins/launch-ec2.sh
    ```
    Note the **Jenkins URL** and the **Webhook URL** it prints. Wait five minutes.
-3. Get the first password: AWS console > EC2 > Instances > `streamingapp-jenkins` > **Connect** >
-   **Session Manager** > **Connect**, then
-   `sudo cat /var/lib/jenkins/secrets/initialAdminPassword`.
-4. Open the Jenkins URL, paste the password, **Install suggested plugins**, create your admin
-   user.
-5. **New Item** > `streamingapp` > **Pipeline**. Under Pipeline choose *Pipeline script from SCM*,
-   *Git*, repository URL `https://github.com/<your-user>/StreamingApp.git`, branch `*/main`,
-   script path `Jenkinsfile`. Save. **Build Now**.
-6. Add the webhook: GitHub > your fork > **Settings > Webhooks > Add webhook**. Payload URL = the
-   Webhook URL, content type `application/json`, "Just the push event".
-7. Allow deployments: `bash infrastructure/eks/grant-jenkins-access.sh`
-8. Change something small (for example a line in `README.md`), commit and push. A build starts by
+3. Configure Jenkins without clicking through the setup wizard (plugins, pipeline job for the
+   branch you are on, GitHub webhook; needs `gh auth login`):
+   ```bash
+   bash infrastructure/jenkins/configure-jenkins.sh
+   bash infrastructure/jenkins/configure-jenkins.sh --password   # log in as admin with this
+   bash infrastructure/jenkins/configure-jenkins.sh --build      # first build
+   ```
+   The first build registers the parameters and the push trigger. Change the admin password after
+   logging in. (Manual alternative: wizard, job and webhook as in Part A of the Jenkins guide.)
+4. Allow deployments: `bash infrastructure/eks/grant-jenkins-access.sh`
+5. Change something small (for example a line in `README.md`), commit and push. A build starts by
    itself. Then start one build by hand with **DEPLOY_TO_EKS** ticked.
-9. Academic Jenkins: create the job `streamingapp-<your-name>` there as described in Part B of the
+6. Academic Jenkins: create the job `streamingapp-<your-name>` there as described in Part B of the
    Jenkins guide and run it once.
 
 **You should see** a build with all stages green on your Jenkins, started "by GitHub push", and a

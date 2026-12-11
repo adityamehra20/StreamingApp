@@ -53,6 +53,23 @@ To install on an instance you created yourself, copy `install-jenkins.sh` to it 
 
 ### A2. First login
 
+**Automated (recommended):** steps A2, A3, A5 and A6 in one command from your own computer, using
+AWS Systems Manager (no SSH) and the `gh` CLI for the webhook:
+
+```bash
+bash infrastructure/jenkins/configure-jenkins.sh               # plugins, job "streamingapp", webhook
+bash infrastructure/jenkins/configure-jenkins.sh --password    # admin password
+bash infrastructure/jenkins/configure-jenkins.sh --build       # first build
+```
+
+It sends `infrastructure/jenkins/jenkins-bootstrap.sh` to the instance, which installs the plugins
+listed in A3 with the Jenkins plugin installation manager, marks the setup wizard complete (the
+`admin` user Jenkins created keeps the initial password - change it after logging in), sets the
+Jenkins URL and creates the pipeline job for the branch you are on. Job build numbers start at 10
+so pipeline image tags (`1.0.<build>`) never overwrite the hand-pushed `1.0.0`/`1.0.1`.
+
+**Manual:**
+
 1. AWS console > **EC2** > **Instances** > select `streamingapp-jenkins` > **Connect** >
    **Session Manager** > **Connect**.
 2. In the terminal that opens:
