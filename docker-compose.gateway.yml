@@ -1,0 +1,132 @@
+# Local "Kubernetes-like" stack.
+#
+# Runs the exact images that are pushed to ECR / Docker Hub (built with same-origin API paths)
+# behind an Nginx gateway that applies the same path routing as the Kubernetes Ingress:
+#
+#   /               -> frontend:80
+#   /api/auth       -> auth:3001
+#   /api/streaming  -> streaming:3002
+#   /api/admin      -> admin:3003
+#   /api/chat       -> chat:3004
+#   /socket.io      -> chat:3004 (WebSocket)
+#
+# Chat runs with two replicas and Redis so cross-replica broadcasting is tested before EKS.
+#
+#   docker compose -f docker-compose.gateway.yml up -d --build
+#   ./scripts/smoke-test.sh http://localhost:8080
+#   docker compose -f docker-compose.gateway.yml down -v
+
+x-backend-env: &backend-env
+  MONGO_URI: mongodb://${MONGO_ROOT_USERNAME:-streamingapp}:${MONGO_ROOT_PASSWORD:-local-dev-only}@mongo:27017/${MONGO_DB:-streamingapp}?authSource=admin
+  JWT_SECRET: ${JWT_SECRET:-local-dev-only-secret}
+  CLIENT_URLS: ${CLIENT_URLS:-http://localhost:8080}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+  AWS_REGION: ${AWS_REGION:-ap-south-1}
+  AWS_S3_BUCKET: ${AWS_S3_BUCKET:-}
+
+services:
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-streamingapp}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-local-dev-only}
+    volumes:
+      - gateway-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:8.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  auth:
+    image: ${IMAGE_PREFIX:-}streaming-auth:${IMAGE_TAG:-1.0.0}
+    build:
+      context: ./backend/authService
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      <<: *backend-env
+      PORT: 3001
+
+  streaming:
+    image: ${IMAGE_PREFIX:-}streaming-stream:${IMAGE_TAG:-1.0.0}
+    build:
+      context: ./backend
+      dockerfile: streamingService/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      <<: *backend-env
+      PORT: 3002
+      STREAMING_PUBLIC_URL: /
+
+  admin:
+    image: ${IMAGE_PREFIX:-}streaming-admin:${IMAGE_TAG:-1.0.0}
+    build:
+      context: ./backend
+      dockerfile: adminService/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      <<: *backend-env
+      PORT: 3003
+      AWS_CDN_URL: /api/streaming/thumbnails
+
+  chat:
+    image: ${IMAGE_PREFIX:-}streaming-chat:${IMAGE_TAG:-1.0.0}
+    build:
+      context: ./backend
+      dockerfile: chatService/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *backend-env
+      PORT: 3004
+      REDIS_URL: redis://redis:6379
+    deploy:
+      replicas: 2
+
+  frontend:
+    image: ${IMAGE_PREFIX:-}streaming-frontend:${IMAGE_TAG:-1.0.0}
+    build:
+      context: ./frontend
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:1.30-alpine
+    restart: unless-stopped
+    depends_on:
+      - auth
+      - streaming
+      - admin
+      - chat
+      - frontend
+    volumes:
+      - ./infrastructure/local/gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+
+volumes:
+  gateway-mongo-data:

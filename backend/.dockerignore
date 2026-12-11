@@ -1,0 +1,13 @@
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/npm-debug.log
+**/*.log
+**/coverage
+**/logs
+**/tmp-uploads
+**/videos
+**/*.mp4
+**/Dockerfile
+**/.dockerignore

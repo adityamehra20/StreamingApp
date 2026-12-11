@@ -130,3 +130,30 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# --- Deployment tooling (added for the EKS project) ---
+# Account-specific settings; copy config/project.env.example to config/project.env
+config/project.env
+# Rendered infrastructure files that contain account IDs
+infrastructure/**/rendered/
+infrastructure/**/*.rendered.*
+# Local kubeconfig / credentials / keys
+kubeconfig*
+*.pem
+*.key
+*.ppk
+.aws/
+# Helm packaging output
+helm/**/charts/*.tgz
+# Local tool output
+.scannerwork/
+*.zip
+!docs/evidence/**/*.zip
+
+# Script scratch space and local test dependencies
+.tmp/
+scripts/chat-test/node_modules/
+
+# Real secret manifest copied from the example
+kubernetes/config/secret.yaml
+helm/streamingapp/values-tls.yaml
