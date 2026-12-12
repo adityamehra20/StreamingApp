@@ -49,7 +49,7 @@ action.
 | Expected | Five repositories; versioned tags in each |
 | Actual | Five repositories in `ap-south-1` with scan on push and a lifecycle policy. Tags `1.0.0` (workstation), `1.0.10`, `1.0.12`, `1.0.13` (Jenkins) in all five; `1.0.1` in `streaming-auth` |
 | Status | **Pass** |
-| Evidence | [02-ecr-repositories.txt](evidence/text/02-ecr-repositories.txt), `02-ecr-images-*.txt`; screenshot `ecr-repositories.png` (console, still to take) |
+| Evidence | [02-ecr-repositories.txt](evidence/text/02-ecr-repositories.txt), `02-ecr-images-*.txt`; screenshot `ECR.png` |
 | Corrective action | First attempt failed at `docker login` (Windows Credential Manager rejects the long ECR token). `push-ecr.sh` now falls back to a temporary Docker config |
 
 Note: `streaming-auth:1.0.1` is a rebuild of the same source with a new version label. The Jenkins
@@ -89,7 +89,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | Cluster `ACTIVE`, three nodes `Ready` |
 | Actual | `streamingapp-eks` ACTIVE, Kubernetes 1.36; three t3.medium nodes `Ready` (v1.36.7-eks, Amazon Linux 2023) in three availability zones; add-ons vpc-cni, kube-proxy, coredns, eks-pod-identity-agent, aws-ebs-csi-driver, metrics-server, amazon-cloudwatch-observability; AWS Load Balancer Controller 2/2. Creation took 15.5 minutes |
 | Status | **Pass** |
-| Evidence | [05-eks-cluster.txt](evidence/text/05-eks-cluster.txt), [05-eks-addons.txt](evidence/text/05-eks-addons.txt), [06-nodes.txt](evidence/text/06-nodes.txt); screenshots `eks-nodes.png`, `eks-cluster.png` (console, still to take) |
+| Evidence | [05-eks-cluster.txt](evidence/text/05-eks-cluster.txt), [05-eks-addons.txt](evidence/text/05-eks-addons.txt), [06-nodes.txt](evidence/text/06-nodes.txt); screenshots `eks-nodes.png`, `EKS.png` |
 | Corrective action | None |
 
 ### TC-06 All pods Running and Ready
@@ -283,8 +283,8 @@ and the `preStop` delay together give zero failed requests during rollouts.
 | Procedure | `bash infrastructure/cloudwatch/setup-monitoring.sh`; alarm states |
 | Expected | Metrics arrive; alarms leave `INSUFFICIENT_DATA` |
 | Actual | Add-on ACTIVE (CloudWatch agent and Fluent Bit on all three nodes). All 22 alarms, which read Container Insights and ALB metrics, moved to `OK`, i.e. their metrics have data points |
-| Status | **Pass** (CLI). Console screenshot: still to take |
-| Evidence | [19-cloudwatch-alarms.txt](evidence/text/19-cloudwatch-alarms.txt); screenshot `cloudwatch-metrics.png` (console, still to take) |
+| Status | **Pass** |
+| Evidence | [19-cloudwatch-alarms.txt](evidence/text/19-cloudwatch-alarms.txt); screenshot `Cloud Watch Container Insights.png` |
 | Corrective action | None |
 
 ### TC-22 CloudWatch receives application logs
@@ -296,7 +296,7 @@ and the `preStop` delay together give zero failed requests during rollouts.
 | Expected | Log lines from the application pods; retention 7 days |
 | Actual | Four log groups with 7-day retention; application log lines from the `streamingapp` pods (JSON with `log` and `kubernetes.*` fields) |
 | Status | **Pass** |
-| Evidence | [17-cloudwatch-log-groups.txt](evidence/text/17-cloudwatch-log-groups.txt); screenshot `cloudwatch-logs.png` (console, still to take) |
+| Evidence | [17-cloudwatch-log-groups.txt](evidence/text/17-cloudwatch-log-groups.txt) shows log groups and retention; a screenshot or saved output showing application log events is still needed |
 | Corrective action | None |
 
 ### TC-23 CloudWatch alarms and the error metric

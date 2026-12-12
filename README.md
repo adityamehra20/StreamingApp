@@ -1,20 +1,20 @@
 # StreamingApp on Amazon EKS
 
-Hero Vired graded project: **Orchestration and Scaling** (DevOps track).
-
 1. Project Overview
 
 This fork deploys the [StreamingApp](https://github.com/UnpredictablePrashant/StreamingApp) MERN
 application (four Node.js services and a React frontend) to Amazon EKS:
 
 - Dockerfiles for all five services, images in Amazon ECR (one repository per service)
-- Jenkins on EC2 builds and pushes the images on every GitHub push, and deploys on request
+- Jenkins on EC2 builds and pushes images on configured GitHub push triggers, and deploys on request
 - One Helm chart installs the whole stack behind an Application Load Balancer (ALB) Ingress
 - MongoDB on a persistent EBS volume, media in a private S3 bucket
 - CloudWatch Container Insights for metrics, logs and alarms
 
-Tested on AWS `ap-south-1` on 2026-12-11 (UTC).
+Tested on AWS `ap-south-1`
 
+Application URL used in testing: http://k8s-streamin-streamin-ec1ff2e0b5-1706534793.ap-south-1.elb.amazonaws.com.
+The address may change if the Ingress is recreated; current availability has not been verified.
 
 2. Architecture
 
@@ -112,6 +112,8 @@ Helm lint and template → Deploy to EKS (optional) → Verify deployment.
 | #12 | **GitHub push** | SUCCESS, images `1.0.12` pushed to ECR |
 | #13 | manual, `DEPLOY_TO_EKS=true` | SUCCESS, EKS rolled out to `1.0.13` |
 
+Academic Jenkins: a login issue was reported; a pipeline run there remains unverified.
+
 6. EKS and Helm Deployment
 
 Cluster `streamingapp-eks`: Kubernetes 1.36, 3 × `t3.medium`, created with eksctl. Add-ons: VPC CNI,
@@ -148,7 +150,7 @@ bash scripts/make-admin.sh you@example.com          # promote a registered user 
 
 The chart is in [helm/streamingapp](helm/streamingapp). Plain manifests generated from it are in
 [kubernetes/](kubernetes/README.md). Pods get S3 access through EKS Pod Identity, so no AWS keys are
-stored in the Secret.
+stored in the Secret. Full setup instructions: [deployment guide](docs/deployment-guide.md).
 
 7. Scaling and Rolling Updates
 
@@ -239,4 +241,9 @@ names its source file).
 | Jenkins | `Jenkins.png`, `Jeniks stages.png`, `Jenkins CI CD.png`, `Jenkins Console.png` |
 | Docker and terminal | `Docker Images.png`, `Terminal Output.png` |
 | Application | `Streaming URL.png`, `Login.png`, `Webpage_Browse.png`, `Webpage_Registration success.png`, `Admin page.png` |
-| AWS alarm e-mail | `AWS Notification - Subscription Confirmation.png` |
+| SNS subscription confirmation request | `AWS Notification - Subscription Confirmation.png` |
+
+11. Production Improvements
+
+Use separate namespaces for environments, enable TLS for the Ingress, and configure and test HPA
+for changing traffic. The current deployment uses the `streamingapp` namespace and HTTP; HPA is optional.

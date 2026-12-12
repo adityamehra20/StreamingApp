@@ -1,9 +1,9 @@
 GRADED PROJECT SUBMISSION
 
-Student name      : <your full name>
+Student name      : Aditya Mehra
 Programme         : Hero Vired - Multicloud Architecture in DevOps (PPMCAD, DevOps track)
 Assignment        : Graded Project - Orchestration and Scaling
-Submission date   : <DD Month YYYY>
+Submission date   : Pending
 
 GitHub repository : https://github.com/adityamehra20/StreamingApp
 
@@ -25,4 +25,4 @@ docs/evidence/                          screenshots and command outputs
 
 Docker Hub images
 -----------------
-<paste the five links printed by scripts/push-dockerhub.sh>
+Pending: publish the five images and add their links.

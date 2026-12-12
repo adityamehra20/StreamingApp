@@ -146,8 +146,10 @@ bash infrastructure/jenkins/configure-jenkins.sh --build
 - Plugins used: Pipeline, Git, GitHub (`githubPush()`), Credentials Binding.
 - Job `streamingapp`: Pipeline script from SCM, this repository, script path `Jenkinsfile`. It is
   configured for the branch that was checked out when `configure-jenkins.sh` ran
-  (`feature/eks-orchestration` in this project). A push to that branch starts a build.
+  (`feature/eks-orchestration` for the recorded builds). Check the live job's branch before pushing.
 - Webhook: `http://<jenkins-public-dns>:8080/github-webhook/`, push events, `application/json`.
+- GitHub plugin and Pipeline plugin are required; SCM polling runs every five minutes as a fallback.
+- Recorded EC2 results: build #12 passed after a GitHub push; build #13 passed and deployed to EKS.
 - Build numbers start at 10, so Jenkins tags (`1.0.<build>`) never overwrite the manual `1.0.0`.
 - Docker Hub publishing needs a Jenkins "Username with password" credential `dockerhub-credentials`
   (access token as password) and the `PUSH_TO_DOCKERHUB` parameter.
@@ -161,9 +163,10 @@ bash infrastructure/jenkins/configure-jenkins.sh --build
 | `DEPLOY_TO_EKS` | off | Helm upgrade on the cluster, then verify |
 | `AWS_CREDENTIALS_ID` | empty | Empty = EC2 instance role |
 
-**Academic Jenkins (shared):** create a job `streamingapp-<your-name>` with the same settings and
-run it once. No AWS keys are stored there because the login is shared by the whole batch, so the
-pipeline skips the ECR stages and marks the build UNSTABLE.
+**Academic Jenkins (shared):** a login issue was reported and a run remains unverified. When access
+is available, create your own Pipeline job from SCM using this repository, `*/main`, and
+`Jenkinsfile`. Do not change global settings or store AWS keys on the shared server. Without AWS
+access, ECR stages are skipped and the pipeline marks the build UNSTABLE; check the actual result.
 
 ## 8. CloudWatch monitoring and logging
 
@@ -183,6 +186,8 @@ Alarms (all named `streamingapp-*`, sent to SNS topic `streamingapp-alarms`, e-m
 `ALERT_EMAIL` is set): node CPU / memory / disk above 80 %, failed node, no running pods per
 service, more than 3 restarts in 5 minutes, memory above 90 % of the limit, more than 20 error log
 lines in 5 minutes, more than 10 ALB 5xx in 5 minutes.
+Email notifications require confirming the SNS subscription. The saved email shows a confirmation
+request, not proof that the subscription was confirmed.
 
 Check:
 
@@ -207,7 +212,8 @@ fields @timestamp, kubernetes.pod_name, log
 bash scripts/collect-evidence.sh   # ECR, S3, EKS, pods, Helm, CloudWatch listings -> docs/evidence/text/
 ```
 
-The AWS account ID is masked in every saved file.
+Account IDs are masked in the saved text output. Review screenshots for account and personal
+information before sharing them.
 
 ## 10. Troubleshooting
 
