@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-# Static validation of the Helm chart: lint, render every supported values combination and check
-# the rendered manifests against the Kubernetes API schemas. Nothing is sent to a cluster.
-#
-#   scripts/validate-chart.sh
+# Lint the Helm chart and validate rendered manifests with kubeconform (no cluster needed).
+# Usage: scripts/validate-chart.sh
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config
 
-# Fall back to the official Helm container image on build nodes without a Helm binary
+# No helm binary? Use the Helm Docker image
 if ! command -v helm >/dev/null 2>&1; then
   command -v docker >/dev/null 2>&1 || die "Neither helm nor docker is available."
   log "helm not found - using the alpine/helm container image"
@@ -64,7 +62,7 @@ for entry in "${COMBINATIONS[@]}"; do
   fi
 done
 
-# The chart must refuse to render while a registry placeholder is still in place
+# Chart must fail to render while the registry placeholder is set
 if helm template "$HELM_RELEASE" "$CHART_DIR" -f "$CHART_DIR/values-ecr.yaml" >/dev/null 2>&1; then
   warn "placeholder guard did not trigger"; failures=$((failures + 1))
 else

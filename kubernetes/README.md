@@ -36,4 +36,5 @@ kubectl -n streamingapp get pods,svc,ingress
 ```
 
 The Ingress uses the host `streamingapp.local` and the cluster's default IngressClass.
-`kubernetes/config/secret.yaml` is ignored by git.
+`kubernetes/config/secret.yaml` is ignored by git. EKS deployments use the Helm chart
+(see [docs/deployment-guide.md](../docs/deployment-guide.md)).

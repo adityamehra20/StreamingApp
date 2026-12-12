@@ -1,21 +1,11 @@
-# Local "Kubernetes-like" stack.
-#
-# Runs the exact images that are pushed to ECR / Docker Hub (built with same-origin API paths)
-# behind an Nginx gateway that applies the same path routing as the Kubernetes Ingress:
-#
-#   /               -> frontend:80
-#   /api/auth       -> auth:3001
-#   /api/streaming  -> streaming:3002
-#   /api/admin      -> admin:3003
-#   /api/chat       -> chat:3004
-#   /socket.io      -> chat:3004 (WebSocket)
-#
-# Chat runs with two replicas and Redis so cross-replica broadcasting is tested before EKS.
+# Local Kubernetes-like stack: same images as ECR/Docker Hub behind an Nginx gateway
+# with the same routes as the Ingress. Chat runs 2 replicas + Redis.
 #
 #   docker compose -f docker-compose.gateway.yml up -d --build
 #   ./scripts/smoke-test.sh http://localhost:8080
 #   docker compose -f docker-compose.gateway.yml down -v
 
+# Shared backend settings
 x-backend-env: &backend-env
   MONGO_URI: mongodb://${MONGO_ROOT_USERNAME:-streamingapp}:${MONGO_ROOT_PASSWORD:-local-dev-only}@mongo:27017/${MONGO_DB:-streamingapp}?authSource=admin
   JWT_SECRET: ${JWT_SECRET:-local-dev-only-secret}
@@ -105,6 +95,7 @@ services:
       <<: *backend-env
       PORT: 3004
       REDIS_URL: redis://redis:6379
+    # Two chat replicas (Redis shares messages)
     deploy:
       replicas: 2
 
@@ -114,6 +105,7 @@ services:
       context: ./frontend
     restart: unless-stopped
 
+  # Nginx gateway (acts as the Ingress)
   gateway:
     image: nginx:1.30-alpine
     restart: unless-stopped

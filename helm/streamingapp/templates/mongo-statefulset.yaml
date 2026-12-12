@@ -50,6 +50,7 @@ spec:
                   name: {{ include "streamingapp.secretName" . }}
                   key: MONGO_ROOT_PASSWORD
           {{- end }}
+          # Health checks
           startupProbe:
             tcpSocket:
               port: mongo
@@ -77,6 +78,7 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data/db
+  # Persistent storage for MongoDB
   volumeClaimTemplates:
     - metadata:
         name: data

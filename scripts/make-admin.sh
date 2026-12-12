@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Promote a registered user to the "admin" role (the application has no endpoint for this).
-# The MongoDB password never leaves the database pod.
-#
-#   scripts/make-admin.sh user@example.com              # Kubernetes (namespace from config)
-#   scripts/make-admin.sh user@example.com --compose    # local docker-compose.gateway.yml stack
-#
-# Log out and log in again afterwards: the role is stored inside the JWT.
+# Make a registered user an admin in MongoDB (log in again afterwards to get a new JWT).
+# Usage: scripts/make-admin.sh user@example.com [--compose]
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config

@@ -11,6 +11,7 @@ metadata:
     app.kubernetes.io/managed-by: kubectl
     app.kubernetes.io/part-of: streamingapp
 spec:
+  # Ingress routes
   rules:
     - http:
         paths:

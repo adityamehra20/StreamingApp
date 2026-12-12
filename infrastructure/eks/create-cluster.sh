@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# Create the Amazon EKS cluster with eksctl (takes 15-20 minutes).
-#
-#   infrastructure/eks/create-cluster.sh --plan     # render the config and show what would be created
-#   infrastructure/eks/create-cluster.sh            # create the cluster (asks for confirmation)
-#
-# THIS CREATES BILLABLE RESOURCES. See docs/cost-estimate.md and run scripts/cleanup.sh afterwards.
+# Create the EKS cluster with eksctl (15-20 minutes). --plan only renders the config.
+# Usage: infrastructure/eks/create-cluster.sh [--plan]
+# Creates BILLABLE resources - run scripts/cleanup.sh when done.
 
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib/common.sh"
 load_config
@@ -22,7 +19,7 @@ cat <<EOF
   Networking     : new VPC, public subnets, no NAT gateway
   Add-ons        : vpc-cni, kube-proxy, coredns, eks-pod-identity-agent, aws-ebs-csi-driver, metrics-server
 
-  Billable while the cluster exists (see docs/cost-estimate.md for figures):
+  Billable while the cluster exists:
     - EKS control plane (hourly, not covered by the free tier)
     - $NODE_COUNT EC2 instances + their EBS volumes + one public IPv4 address each
   Charges continue while the application is idle. Remove everything with scripts/cleanup.sh.

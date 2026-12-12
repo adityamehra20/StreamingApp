@@ -1,11 +1,5 @@
-# eksctl cluster definition. Rendered by infrastructure/eks/create-cluster.sh from config/project.env
-# into infrastructure/eks/rendered/cluster.yaml (git-ignored because it contains the account setup).
-#
-# Cost-conscious choices for an academic project:
-#   - no NAT gateway: worker nodes run in public subnets with public IPs (security groups still
-#     block inbound traffic; only the ALB is reachable from the internet)
-#   - three small burstable nodes instead of two large ones (enough pod slots for the scaling demo)
-#   - no control-plane logging to CloudWatch
+# eksctl cluster config, rendered by create-cluster.sh into rendered/cluster.yaml (git-ignored).
+# Low cost: no NAT gateway (public subnets, ALB is the only public entry), small nodes, no CloudWatch logs.
 
 apiVersion: eksctl.io/v1alpha5
 kind: ClusterConfig
@@ -23,7 +17,7 @@ vpc:
   nat:
     gateway: Disable
 
-# Add-ons that need AWS permissions receive them through EKS Pod Identity (no OIDC provider needed)
+# Add-ons get AWS permissions via Pod Identity (no OIDC)
 addonsConfig:
   autoApplyPodIdentityAssociations: true
 
@@ -32,9 +26,9 @@ addons:
   - name: kube-proxy
   - name: coredns
   - name: eks-pod-identity-agent
-  # Provisions the EBS volume behind the MongoDB PersistentVolumeClaim
+  # EBS volumes for MongoDB
   - name: aws-ebs-csi-driver
-  # Resource metrics for "kubectl top" and the optional Horizontal Pod Autoscalers
+  # Metrics for kubectl top and HPA
   - name: metrics-server
 
 managedNodeGroups:

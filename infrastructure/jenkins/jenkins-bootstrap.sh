@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Runs ON the Jenkins EC2 instance as root (sent by configure-jenkins.sh through AWS Systems Manager).
-# Replaces the manual setup wizard:
-#   - installs the plugins the Jenkinsfile needs (the "suggested plugins" subset it uses)
-#   - keeps the "admin" user created by Jenkins (password = initialAdminPassword; change it after login)
-#   - sets the Jenkins URL and creates the pipeline job "streamingapp" (Pipeline script from SCM)
-#
-#   jenkins-bootstrap.sh <git-repo-url> <branch> <jenkins-url>
+# Runs on the Jenkins EC2 instance as root (via configure-jenkins.sh): installs plugins, sets URL, creates the pipeline job.
+# Usage: jenkins-bootstrap.sh <git-repo-url> <branch> <jenkins-url>
 
 set -euo pipefail
 REPO_URL="$1"
@@ -23,9 +18,10 @@ for _ in $(seq 1 90); do
   sleep 10
 done
 [ -f "$JH/secrets/initialAdminPassword" ] || { echo "Jenkins is not installed yet - see /var/log/cloud-init-output.log"; exit 1; }
-# Completing the setup wizard can delete initialAdminPassword; keep a root-only copy of the admin password
+# Keep a root-only copy of the admin password (the wizard may delete the original)
 [ -f /root/jenkins-admin-password ] || install -m 600 "$JH/secrets/initialAdminPassword" /root/jenkins-admin-password
 
+# Install Jenkins plugins
 curl -fsSL -o /opt/jenkins-plugin-manager.jar \
   "https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/${PIM_VERSION}/jenkins-plugin-manager-${PIM_VERSION}.jar"
 # shellcheck disable=SC2086

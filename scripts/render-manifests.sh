@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Regenerate the plain Kubernetes manifests in kubernetes/ from the Helm chart, so the two can
-# never drift apart. The manifests use Docker Hub images and the local-cluster values.
-#
-#   scripts/render-manifests.sh
-#
-# DOCKERHUB_USER from config/project.env is used for the image names; without it the placeholder
-# YOUR_DOCKERHUB_USER is written and has to be replaced before "kubectl apply".
+# Regenerate the plain Kubernetes manifests in kubernetes/ from the Helm chart (uses DOCKERHUB_USER).
+# Usage: scripts/render-manifests.sh
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config
@@ -25,7 +20,7 @@ helm template "$HELM_RELEASE" "$CHART_DIR" --namespace "$NAMESPACE" \
   --output-dir "$STAGE" >/dev/null
 SRC="$STAGE/streamingapp/templates"
 
-# Strip Helm-only metadata so the files read like hand-written manifests
+# Remove Helm-only labels/comments
 clean() {
   sed -e '/^# Source: /d' -e '/helm\.sh\/chart:/d' -e '/helm\.sh\/resource-policy:/d' \
       -e '/# Kept on "helm uninstall"/d' \

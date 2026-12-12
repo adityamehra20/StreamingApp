@@ -1,14 +1,11 @@
-# HTTPS on the AWS ALB with a certificate from AWS Certificate Manager (ACM).
-# Needs a domain you control. Copy to values-tls.yaml, fill in the two placeholders and add
-# "-f helm/streamingapp/values-tls.yaml" after values-eks.yaml (see docs/deployment-guide.md, TLS).
-#
-# The ALB reads its certificate from ACM, so no Kubernetes TLS Secret is involved. On other Ingress
-# controllers set ingress.tls.secretName to a cert-manager issued Secret instead.
+# HTTPS on the ALB with an ACM certificate (needs your own domain).
+# Copy to values-tls.yaml, fill placeholders, use after values-eks.yaml.
+# See docs/deployment-guide.md, TLS.
 
 ingress:
   host: streaming.example.com
   tls:
-    # Also switches the allowed CORS origin to https://<host>
+    # Also makes the CORS origin https://<host>
     enabled: true
   annotations:
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'

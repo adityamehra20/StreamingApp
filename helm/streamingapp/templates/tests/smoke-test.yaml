@@ -1,5 +1,4 @@
-# Run with: helm test <release> -n <namespace>
-# Calls the health endpoint of every enabled service through its ClusterIP Service.
+# helm test: checks the health endpoint of every service
 apiVersion: v1
 kind: Pod
 metadata:

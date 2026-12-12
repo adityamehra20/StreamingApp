@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Create one private Amazon ECR repository per application component (idempotent).
-# Repositories: streaming-auth, streaming-stream, streaming-admin, streaming-chat, streaming-frontend
-#
-# Cost: ECR storage is billed per GB-month; five small images stay well under one US dollar a month.
+# Create the five private ECR repositories with scan-on-push and a lifecycle policy (idempotent).
+# Usage: infrastructure/ecr/create-repos.sh
 
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib/common.sh"
 load_config

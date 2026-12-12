@@ -1,7 +1,4 @@
-{{/*
-Deployment for one application service.
-Call with (dict "root" $ "name" "<key under .Values.services>").
-*/}}
+{{/* Deployment for one service. Call with (dict "root" $ "name" "auth") */}}
 {{- define "streamingapp.deployment" -}}
 {{- $root := .root -}}
 {{- $name := .name -}}
@@ -30,6 +27,7 @@ spec:
   {{- end }}
   revisionHistoryLimit: {{ $svc.revisionHistoryLimit | int }}
   minReadySeconds: {{ $svc.minReadySeconds | int }}
+  # Rolling update (zero downtime)
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -61,6 +59,7 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      # Spread replicas across nodes
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -69,6 +68,7 @@ spec:
             matchLabels:
               {{- include "streamingapp.selectorLabels" $selector | nindent 14 }}
       {{- if or $waitMongo $waitRedis }}
+      # Wait for MongoDB / Redis before starting
       initContainers:
         {{- if $waitMongo }}
         - name: wait-for-mongo
@@ -128,7 +128,7 @@ spec:
                   name: {{ $root.Values.config.name }}
                   key: {{ printf "%s_PORT" (upper $name | replace "-" "_") }}
             {{- if $root.Values.mongo.enabled }}
-            # Built from ConfigMap (host, port, database) and Secret (credentials) values loaded by envFrom
+            # Built from ConfigMap + Secret values (envFrom)
             - name: MONGO_URI
               {{- if $root.Values.mongo.auth.enabled }}
               value: "mongodb://$(MONGO_ROOT_USERNAME):$(MONGO_ROOT_PASSWORD)@$(MONGO_HOST):$(MONGO_PORT)/$(MONGO_DB)?authSource=admin"
@@ -167,6 +167,7 @@ spec:
           {{- end }}
           {{- if gt ($svc.preStopSleepSeconds | int) 0 }}
           lifecycle:
+            # Keep serving while the ALB deregisters the pod
             preStop:
               exec:
                 command: ["sh", "-c", "sleep {{ $svc.preStopSleepSeconds | int }}"]
@@ -198,10 +199,7 @@ spec:
 {{- end -}}
 {{- end -}}
 
-{{/*
-ClusterIP Service for one application service.
-Call with (dict "root" $ "name" "<key under .Values.services>").
-*/}}
+{{/* ClusterIP Service for one service. Call with (dict "root" $ "name" "auth") */}}
 {{- define "streamingapp.service" -}}
 {{- $root := .root -}}
 {{- $name := .name -}}

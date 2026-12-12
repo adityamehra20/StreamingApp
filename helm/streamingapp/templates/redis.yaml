@@ -1,6 +1,6 @@
 {{- if and .Values.redis.enabled (not .Values.redis.externalUrl) }}
 {{- $selector := dict "root" $ "component" .Values.redis.name }}
-# Redis only carries Socket.IO pub/sub messages between chat replicas, so it keeps no data on disk
+# Redis: chat pub/sub between replicas only, no data on disk
 apiVersion: apps/v1
 kind: Deployment
 metadata:

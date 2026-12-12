@@ -1,14 +1,7 @@
 #!/usr/bin/env bash
-# Create the private S3 bucket that stores videos and thumbnails (idempotent).
-#
-#   infrastructure/s3/create-bucket.sh
-#   infrastructure/s3/create-bucket.sh --cors-origin http://<alb-dns-name>
-#
-# The bucket stays fully private: uploads go through adminService and playback/thumbnails are
-# proxied by streamingService, both using the pod's IAM role. CORS is only needed for the
-# pre-signed browser upload endpoints of adminService (not used by the current UI).
-#
-# Cost: S3 standard storage is billed per GB-month plus requests; a few test videos cost cents.
+# Create the private, encrypted S3 bucket for videos and thumbnails (idempotent).
+# Usage: infrastructure/s3/create-bucket.sh [--cors-origin http://<alb-dns-name>]
+# Stays private: pods access it via IAM role; CORS only matters for pre-signed browser uploads.
 
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib/common.sh"
 load_config

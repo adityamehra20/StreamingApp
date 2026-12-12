@@ -23,7 +23,7 @@ spec:
     app.kubernetes.io/instance: streamingapp
     app.kubernetes.io/component: redis
 ---
-# Redis only carries Socket.IO pub/sub messages between chat replicas, so it keeps no data on disk
+# Redis: chat pub/sub between replicas only, no data on disk
 apiVersion: apps/v1
 kind: Deployment
 metadata:

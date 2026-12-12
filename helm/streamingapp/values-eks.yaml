@@ -1,30 +1,28 @@
-# Amazon EKS environment.
-#   - Ingress handled by the AWS Load Balancer Controller (internet-facing Application Load Balancer)
-#   - MongoDB data on an encrypted gp3 EBS volume (infrastructure/eks/storageclass-gp3.yaml)
-#   - Secret created outside Helm by scripts/create-secrets.sh, so no secret value passes through Helm
-#   - S3 access through EKS Pod Identity on the "streamingapp" service account (no static AWS keys)
-#
-# scripts/deploy.sh adds the account-specific values (image registry, bucket, region, public URL).
+# Amazon EKS: ALB Ingress, gp3 storage, S3 via Pod Identity (no AWS keys).
+# scripts/deploy.sh adds registry, bucket, region and public URL.
 
+# Secret created by scripts/create-secrets.sh (not by Helm)
 secret:
   create: false
   existingSecret: streamingapp-secrets
 
+# Persistent storage for MongoDB (encrypted gp3 EBS)
 mongo:
   storageClassName: gp3
   storageSize: 5Gi
 
+# ALB Ingress (AWS Load Balancer Controller)
 ingress:
   className: alb
-  # Empty host: the application is reached on the ALB DNS name. Set a host when you own a domain.
+  # Empty = use the ALB DNS name
   host: ""
   albHealthCheck: true
   annotations:
     alb.ingress.kubernetes.io/scheme: internet-facing
-    # Register pod IPs directly, so the ALB follows pods during scaling and rolling updates
+    # Route straight to pod IPs (follows pods during rollouts)
     alb.ingress.kubernetes.io/target-type: ip
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
-    # Long idle timeout for WebSocket chat and video uploads
+    # Long idle timeout for WebSocket chat and uploads
     alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=300
     alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=30
     alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"

@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# Validate the built images before they are published (Jenkins stage "Image validation").
-#   1. per image: starts as a non-root user (backends), contains no .env / video files, Nginx config valid
-#   2. whole stack: runs the images behind the local gateway (docker-compose.gateway.yml) and
-#      executes scripts/smoke-test.sh against it
-#
-#   scripts/test-images.sh [--tag 1.0.1] [--no-stack]
+# Check built images (non-root, no secrets, nginx config) and run the smoke test on a local stack.
+# Usage: scripts/test-images.sh [--tag 1.0.1] [--no-stack]
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config
@@ -54,6 +50,7 @@ BASE="http://localhost:$GATEWAY_PORT"
 cleanup() { "${COMPOSE[@]}" down -v --remove-orphans >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
+# Start the stack and wait for services
 log "Starting the stack behind the local gateway on $BASE"
 CLIENT_URLS="$BASE" "${COMPOSE[@]}" up -d --no-build
 

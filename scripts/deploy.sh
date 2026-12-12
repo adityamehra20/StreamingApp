@@ -1,19 +1,6 @@
 #!/usr/bin/env bash
-# Install or upgrade the StreamingApp Helm release on the current EKS cluster.
-#
-#   scripts/deploy.sh                        # all services at IMAGE_TAG from config/project.env
-#   scripts/deploy.sh --tag 1.0.7            # all services at another version (used by Jenkins)
-#   scripts/deploy.sh --hpa                  # also enable the Horizontal Pod Autoscalers
-#   scripts/deploy.sh --tls                  # also apply helm/streamingapp/values-tls.yaml
-#   scripts/deploy.sh --dry-run              # render against the cluster without changing it
-#
-# Environment:
-#   PUBLIC_URL   external origin of the app (e.g. https://streaming.example.com). When empty the
-#                script uses the DNS name of the load balancer created for the Ingress.
-#
-# The backends only accept browser requests from the public origin (CORS), and the load balancer
-# name is only known after the first install. The script therefore installs, waits for the
-# address, and upgrades once more with config.publicUrl set.
+# Deploy or upgrade the app on EKS using Helm.
+# Usage: scripts/deploy.sh [--tag 1.0.7] [--hpa] [--tls] [--dry-run]   (optional env: PUBLIC_URL)
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config
@@ -33,8 +20,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# Resolve the account here, in the main shell: the default bucket name depends on it, and a value
-# set inside the $(image_registry) subshell below would be lost.
+# Resolve account in the main shell (a value set inside $(...) would be lost)
 require_aws
 REGISTRY="$(image_registry)"
 if [ "$IMAGE_SOURCE" = "ecr" ]; then REGISTRY_VALUES="$CHART_DIR/values-ecr.yaml"; else REGISTRY_VALUES="$CHART_DIR/values-dockerhub.yaml"; fi
@@ -43,11 +29,10 @@ if [ "$IMAGE_SOURCE" = "ecr" ]; then REGISTRY_VALUES="$CHART_DIR/values-ecr.yaml
 kubectl version >/dev/null 2>&1 || die "kubectl cannot reach a cluster. Run: aws eks update-kubeconfig --name $CLUSTER_NAME --region $AWS_REGION"
 log "Cluster: $(kubectl config current-context)"
 
-# Namespace creation and labelling need cluster-level rights. infrastructure/eks/install-addons.sh
-# has already done both, so a namespace-scoped identity (the Jenkins role) may skip them.
+# Create namespace (install-addons.sh already did this for limited roles like Jenkins)
 kubectl get namespace "$NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$NAMESPACE" \
   || die "Namespace $NAMESPACE does not exist. Run infrastructure/eks/install-addons.sh first."
-# New pods only count as Ready once the ALB reports them healthy - required for zero-downtime rollouts
+# Pods are Ready only after the ALB sees them healthy (zero-downtime rollouts)
 kubectl label namespace "$NAMESPACE" elbv2.k8s.aws/pod-readiness-gate-inject=enabled --overwrite >/dev/null 2>&1 \
   || log "Namespace label left as is (no permission to change it)"
 
@@ -60,6 +45,7 @@ if [ -z "$PUBLIC_URL" ]; then
   if [ -n "$host" ]; then PUBLIC_URL="http://$host"; fi
 fi
 
+# Deploy using Helm
 helm_release() { # public url
   local tag_args=() name
   for name in auth streaming admin chat frontend; do tag_args+=(--set "services.$name.tag=$TAG"); done
@@ -78,6 +64,8 @@ log "Deploying release '$HELM_RELEASE' to namespace '$NAMESPACE' (images: $REGIS
 helm_release "$PUBLIC_URL"
 [ ${#DRY_RUN[@]} -eq 0 ] || { ok "Dry run finished - nothing was changed."; exit 0; }
 
+# CORS needs the public URL, which is unknown until the ALB exists:
+# wait for the ALB, then upgrade again with config.publicUrl set
 if [ -z "$PUBLIC_URL" ]; then
   log "Waiting for the load balancer address (up to 5 minutes)"
   for _ in $(seq 1 60); do
@@ -91,6 +79,7 @@ if [ -z "$PUBLIC_URL" ]; then
   helm_release "$PUBLIC_URL"
 fi
 
+# Wait for the app health check
 log "Waiting for $PUBLIC_URL to answer (new load balancers need 2-3 minutes)"
 for _ in $(seq 1 60); do
   code="$(curl -s -o "$NULL_DEVICE" -m 5 -w '%{http_code}' "$PUBLIC_URL/healthz" 2>/dev/null || true)"
@@ -102,6 +91,6 @@ kubectl -n "$NAMESPACE" get deploy,statefulset,ingress
 if [ "${code:-}" = "200" ]; then
   ok "StreamingApp is reachable at $PUBLIC_URL"
 else
-  warn "Deployed, but $PUBLIC_URL did not answer yet. Try again in a minute, then see docs/troubleshooting.md."
+  warn "Deployed, but $PUBLIC_URL did not answer yet. Try again in a minute, then see docs/deployment-guide.md."
 fi
 printf '\nNext: scripts/smoke-test.sh %s\n' "$PUBLIC_URL"

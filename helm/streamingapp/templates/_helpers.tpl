@@ -20,7 +20,7 @@ app.kubernetes.io/part-of: {{ include "streamingapp.name" . }}
 {{- end }}
 {{- end -}}
 
-{{/* Selector labels. Call with (dict "root" $ "component" "auth") */}}
+{{/* Selector labels */}}
 {{- define "streamingapp.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "streamingapp.name" .root }}
 app.kubernetes.io/instance: {{ .root.Release.Name }}
@@ -28,9 +28,8 @@ app.kubernetes.io/component: {{ .component }}
 {{- end -}}
 
 {{/*
-Values of one service merged over .Values.defaults, returned as YAML.
-Call with (dict "root" $ "name" "auth") and pipe through fromYaml.
-Security contexts replace the default instead of merging, so a service can drop default fields.
+Service values merged over .Values.defaults (as YAML; pipe through fromYaml).
+Security contexts are replaced, not merged.
 */}}
 {{- define "streamingapp.serviceValues" -}}
 {{- $raw := index .root.Values.services .name -}}
@@ -46,7 +45,7 @@ Security contexts replace the default instead of merging, so a service can drop 
 {{- toYaml $merged -}}
 {{- end -}}
 
-{{/* Application image reference. Call with (dict "root" $ "image" "streaming-auth" "tag" "1.0.0") */}}
+{{/* Image reference: <registry>/<image>:<tag>. Fails if the REPLACE_ placeholder is still set */}}
 {{- define "streamingapp.image" -}}
 {{- $registry := .root.Values.global.imageRegistry | default "" | toString | trimSuffix "/" -}}
 {{- if contains "REPLACE_" $registry -}}
@@ -59,7 +58,7 @@ Security contexts replace the default instead of merging, so a service can drop 
 {{- end -}}
 {{- end -}}
 
-{{/* Kubernetes Service name of an application service. Call with (dict "root" $ "name" "auth") */}}
+{{/* Service name, e.g. auth-svc */}}
 {{- define "streamingapp.serviceName" -}}
 {{- printf "%s%s" .name .root.Values.serviceNameSuffix -}}
 {{- end -}}
@@ -68,7 +67,7 @@ Security contexts replace the default instead of merging, so a service can drop 
 {{- .Values.secret.existingSecret | default .Values.secret.name -}}
 {{- end -}}
 
-{{/* In-cluster DNS name of MongoDB: mongo.<namespace>.svc */}}
+{{/* MongoDB DNS name: mongo.<namespace>.svc */}}
 {{- define "streamingapp.mongoHost" -}}
 {{- printf "%s.%s.svc" .Values.mongo.name .Release.Namespace -}}
 {{- end -}}
@@ -81,7 +80,7 @@ Security contexts replace the default instead of merging, so a service can drop 
 {{- end -}}
 {{- end -}}
 
-{{/* Comma separated list of browser origins allowed by the backends (CORS) */}}
+{{/* Allowed CORS origins, comma separated */}}
 {{- define "streamingapp.clientUrls" -}}
 {{- $urls := list -}}
 {{- if .Values.config.publicUrl -}}
@@ -99,7 +98,7 @@ Security contexts replace the default instead of merging, so a service can drop 
 {{- join "," ($urls | uniq) -}}
 {{- end -}}
 
-{{/* HTTP probe body. Call with (dict "path" "/health" "probe" $svc.probes.readiness) */}}
+{{/* HTTP health check probe */}}
 {{- define "streamingapp.probe" -}}
 httpGet:
   path: {{ .path }}

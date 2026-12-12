@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Fast static checks that need no cloud access (Jenkins stage "Code checks").
-#   1. shell syntax of every script
-#   2. JavaScript syntax of the four backend services
-#   3. Docker Compose files are valid
-#   4. no AWS access keys or private keys in tracked files
+# Static code checks for Jenkins: shell/JS syntax, compose files, secret scan.
+# Usage: scripts/ci-checks.sh
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config

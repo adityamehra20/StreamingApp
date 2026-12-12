@@ -1,5 +1,5 @@
-# Encrypted gp3 volumes provisioned by the EBS CSI driver add-on.
-# WaitForFirstConsumer creates the volume in the availability zone of the node that runs MongoDB.
+# Encrypted gp3 EBS volumes.
+# WaitForFirstConsumer: volume is created in the same AZ as the MongoDB node.
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:

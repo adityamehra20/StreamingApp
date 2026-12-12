@@ -1,18 +1,7 @@
 #!/usr/bin/env bash
-# CloudWatch monitoring and centralized logging for the EKS cluster (idempotent).
-#
-#   1. Amazon CloudWatch Observability EKS add-on (CloudWatch agent + Fluent Bit)
-#        metrics -> CloudWatch namespace "ContainerInsights" (cluster, node, pod, container)
-#        logs    -> /aws/containerinsights/<cluster>/application | dataplane | host | performance
-#   2. Log retention on those log groups (default 7 days)
-#   3. SNS topic for alarms (+ optional e-mail subscription from ALERT_EMAIL)
-#   4. Metric filter that counts application error lines
-#   5. CloudWatch alarms and a dashboard
-#
-#   infrastructure/cloudwatch/setup-monitoring.sh
-#
-# Re-run it after the application is deployed: the load balancer widgets and alarm need the ALB.
-# Cost: Container Insights metrics and log ingestion are billed by volume (see docs/cost-estimate.md).
+# Set up CloudWatch for EKS: Observability add-on, log retention, SNS alarm topic, alarms, dashboard.
+# Usage: infrastructure/cloudwatch/setup-monitoring.sh   (re-run after deploy to add ALB alarms)
+# Billable: Container Insights metrics and log ingestion are charged by volume.
 
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib/common.sh"
 load_config
@@ -26,7 +15,7 @@ APP_LOG_GROUP="$LOG_GROUP_BASE/application"
 ROLE_NAME="${CLUSTER_NAME}-cloudwatch-agent-role"
 mkdir -p "$WORK_DIR"
 
-# --- 1. Add-on ---------------------------------------------------------------------------------
+# 1. Install CloudWatch add-on (with Pod Identity IAM role)
 if ! aws iam get-role --role-name "$ROLE_NAME" >/dev/null 2>&1; then
   log "Creating IAM role $ROLE_NAME for the CloudWatch agent (EKS Pod Identity)"
   aws iam create-role --role-name "$ROLE_NAME" \
@@ -40,7 +29,7 @@ if aws eks describe-addon --cluster-name "$CLUSTER_NAME" --addon-name amazon-clo
   log "Add-on amazon-cloudwatch-observability is already installed"
 else
   log "Installing the Amazon CloudWatch Observability add-on"
-  # IAM role propagation can take a few seconds
+  # Retry: new IAM roles take a few seconds to propagate
   for attempt in 1 2 3 4 5; do
     if aws eks create-addon --cluster-name "$CLUSTER_NAME" --addon-name amazon-cloudwatch-observability \
          --pod-identity-associations "serviceAccount=cloudwatch-agent,roleArn=$ROLE_ARN" >/dev/null 2>"$WORK_DIR/addon.err"; then
@@ -55,7 +44,7 @@ log "Waiting for the add-on to become ACTIVE"
 aws eks wait addon-active --cluster-name "$CLUSTER_NAME" --addon-name amazon-cloudwatch-observability
 kubectl -n amazon-cloudwatch get pods
 
-# --- 2. Log groups and retention ---------------------------------------------------------------
+# 2. Log groups and retention
 for suffix in application dataplane host performance; do
   group="$LOG_GROUP_BASE/$suffix"
   aws logs create-log-group --log-group-name "$group" --tags "Project=$PROJECT_NAME" 2>/dev/null || true
@@ -63,19 +52,19 @@ for suffix in application dataplane host performance; do
 done
 ok "Log groups under $LOG_GROUP_BASE keep data for $RETENTION_DAYS days"
 
-# --- 3. Alarm topic ----------------------------------------------------------------------------
+# 3. SNS topic for alarms
 ALARM_TOPIC_ARN="$(aws sns create-topic --name "${PREFIX}-alarms" --tags "Key=Project,Value=$PROJECT_NAME" --query TopicArn --output text)"
 if [ -n "$ALERT_EMAIL" ]; then
   aws sns subscribe --topic-arn "$ALARM_TOPIC_ARN" --protocol email --notification-endpoint "$ALERT_EMAIL" >/dev/null
   log "Subscription request sent to $ALERT_EMAIL - confirm it from the e-mail AWS sends you"
 fi
 
-# --- 4. Application error metric ---------------------------------------------------------------
+# 4. Metric filter counting app error log lines
 aws logs put-metric-filter --log-group-name "$APP_LOG_GROUP" --filter-name "${PREFIX}-application-errors" \
   --filter-pattern "{ (\$.kubernetes.namespace_name = \"$NAMESPACE\") && (\$.log = \"*rror*\") }" \
   --metric-transformations "metricName=ApplicationErrorCount,metricNamespace=StreamingApp,metricValue=1,defaultValue=0"
 
-# --- 5. Alarms ---------------------------------------------------------------------------------
+# 5. CloudWatch alarms
 alarm() { # name, description, namespace, metric, statistic, comparison, threshold, periods, missing-data, dimensions...
   local name="$1" description="$2" namespace="$3" metric="$4" stat="$5" comparison="$6" threshold="$7" periods="$8" missing="$9"
   shift 9
@@ -119,7 +108,7 @@ aws cloudwatch put-metric-alarm --alarm-name "${PREFIX}-application-errors" \
   --tags "Key=Project,Value=$PROJECT_NAME"
 log "alarm ${PREFIX}-application-errors"
 
-# Load balancer alarm and widgets need the ALB that the Ingress created
+# ALB alarms need the load balancer created by the Ingress
 ALB_DIMENSION="not-deployed-yet"
 host="$(ingress_host)"
 if [ -n "$host" ]; then
@@ -137,7 +126,7 @@ else
   warn "The application Ingress has no address yet - re-run this script after scripts/deploy.sh to add the load balancer alarm and widgets."
 fi
 
-# --- Dashboard ---------------------------------------------------------------------------------
+# Create dashboard from template
 content="$(cat infrastructure/cloudwatch/dashboard.json.tpl)"
 content="${content//\$\{AWS_REGION\}/$AWS_REGION}"
 content="${content//\$\{CLUSTER_NAME\}/$CLUSTER_NAME}"

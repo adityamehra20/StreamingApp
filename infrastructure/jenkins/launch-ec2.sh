@@ -1,18 +1,7 @@
 #!/usr/bin/env bash
-# Launch an EC2 instance with Jenkins (project requirement: "Install Jenkins on an AWS EC2 instance").
-#
-#   infrastructure/jenkins/launch-ec2.sh --plan   # show what would be created
-#   infrastructure/jenkins/launch-ec2.sh          # create it (asks for confirmation)
-#
-# What it creates:
-#   - IAM role + instance profile  <project>-jenkins-role   (push to the five ECR repositories,
-#     describe the EKS cluster, publish to the deployment SNS topics, Session Manager access)
-#   - Security group <project>-jenkins-sg: port 8080 from YOUR current public IP and from GitHub's
-#     webhook address ranges. No SSH port: use EC2 > Connect > Session Manager in the AWS console.
-#   - One t3.medium Ubuntu 24.04 instance (30 GB gp3), installed by install-jenkins.sh
-#
-# THIS CREATES BILLABLE RESOURCES (EC2 instance, EBS volume, public IPv4 address).
-# Stop the instance when you are not using it; remove it with: scripts/cleanup.sh --jenkins
+# Launch the Jenkins EC2 instance with IAM role and security group (port 8080 from your IP + GitHub hooks, no SSH).
+# Usage: infrastructure/jenkins/launch-ec2.sh [--plan]
+# Creates BILLABLE resources - stop when idle, remove with scripts/cleanup.sh --jenkins
 
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib/common.sh"
 load_config
@@ -46,7 +35,7 @@ if [ "$existing" != "None" ] && [ -n "$existing" ]; then
 fi
 confirm "Create the Jenkins EC2 instance in account $AWS_ACCOUNT_ID now?"
 
-# --- IAM role and instance profile -------------------------------------------------------------
+# IAM role and instance profile
 if ! aws iam get-role --role-name "$ROLE" >/dev/null 2>&1; then
   aws iam create-role --role-name "$ROLE" --assume-role-policy-document file://infrastructure/iam/ec2-trust-policy.json \
     --tags "Key=Project,Value=$PROJECT_NAME" >/dev/null
@@ -63,7 +52,7 @@ if ! aws iam get-instance-profile --instance-profile-name "$ROLE" >/dev/null 2>&
   sleep 15
 fi
 
-# --- Security group ----------------------------------------------------------------------------
+# Security group
 VPC_ID="$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)"
 [ "$VPC_ID" != "None" ] || die "No default VPC in $AWS_REGION. Create one with: aws ec2 create-default-vpc"
 SG_ID="$(aws ec2 describe-security-groups --filters "Name=group-name,Values=$SG_NAME" "Name=vpc-id,Values=$VPC_ID" \
@@ -75,12 +64,12 @@ if [ "$SG_ID" = "None" ] || [ -z "$SG_ID" ]; then
 fi
 allow() { aws ec2 authorize-security-group-ingress --group-id "$SG_ID" --protocol tcp --port 8080 --cidr "$1" >/dev/null 2>&1 || true; }
 allow "$MY_IP/32"
-# GitHub publishes the address ranges its webhooks come from
+# Allow GitHub webhook IP ranges
 for cidr in $(curl -fsS -m 15 https://api.github.com/meta | tr -d ' "' | awk '/^hooks:\[/{flag=1;next} /^\]/{flag=0} flag' | tr -d ',' | grep -v ':'); do
   allow "$cidr"
 done
 
-# --- Instance ----------------------------------------------------------------------------------
+# Launch instance (IMDSv2 required, encrypted disk)
 AMI_ID="$(aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id \
   --query Parameter.Value --output text)"
 INSTANCE_ID="$(aws ec2 run-instances --image-id "$AMI_ID" --instance-type "$INSTANCE_TYPE" \

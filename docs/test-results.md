@@ -37,7 +37,7 @@ action.
 | Expected | Five images, exit code 0 |
 | Actual | Workstation (Docker 29.7): five images `1.0.0`, plus `streaming-auth:1.0.1`. Jenkins on EC2: builds #10, #12 and #13 built all five images (`1.0.10`, `1.0.12`, `1.0.13`). Image checks (`scripts/test-images.sh`): backends run as uid 1000, no `.env` or video files inside, Nginx configuration valid |
 | Status | **Pass** |
-| Evidence | [04-jenkins-builds.txt](evidence/text/04-jenkins-builds.txt); screenshot `04-jenkins-pipeline.png` |
+| Evidence | [04-jenkins-builds.txt](evidence/text/04-jenkins-builds.txt); screenshot `jenkins-pipeline.png` |
 | Corrective action | None |
 
 ### TC-02 Images published to Amazon ECR
@@ -49,7 +49,7 @@ action.
 | Expected | Five repositories; versioned tags in each |
 | Actual | Five repositories in `ap-south-1` with scan on push and a lifecycle policy. Tags `1.0.0` (workstation), `1.0.10`, `1.0.12`, `1.0.13` (Jenkins) in all five; `1.0.1` in `streaming-auth` |
 | Status | **Pass** |
-| Evidence | [02-ecr-repositories.txt](evidence/text/02-ecr-repositories.txt), `02-ecr-images-*.txt`; screenshot `02-ecr-repositories.png` (console, still to take) |
+| Evidence | [02-ecr-repositories.txt](evidence/text/02-ecr-repositories.txt), `02-ecr-images-*.txt`; screenshot `ecr-repositories.png` (console, still to take) |
 | Corrective action | First attempt failed at `docker login` (Windows Credential Manager rejects the long ECR token). `push-ecr.sh` now falls back to a temporary Docker config |
 
 Note: `streaming-auth:1.0.1` is a rebuild of the same source with a new version label. The Jenkins
@@ -65,8 +65,8 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | Five links of the form `https://hub.docker.com/r/<user>/streaming-<service>/tags` |
 | Actual | Not run: needs the Docker Hub account |
 | Status | **Not Executed** |
-| Evidence | Screenshot `03-dockerhub-images.png`; links in the README |
-| Corrective action | START-HERE step 6 |
+| Evidence | Docker Hub links in the README (pending) |
+| Corrective action | Publish with `scripts/push-dockerhub.sh` (README section 4) |
 
 ### TC-04 Jenkins pipeline: automatic trigger, build, publish, deploy
 
@@ -77,7 +77,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | Build started "by GitHub push" with all stages green; deploy build updates the cluster to `1.0.<build>` |
 | Actual | **#10** (manual, defaults): SUCCESS. **#11** (manual, deploy): FAILURE in "Validate images" - the local stack test delivered 7 of 8 chat rounds. **#12**: "Started by GitHub push by adityamehra20" (webhook delivery HTTP 200), SUCCESS, pushed `1.0.12`. **#13** (manual, `DEPLOY_TO_EKS=true`): SUCCESS - all stages including "Deploy to EKS" (1 min 44 s) and "Verify deployment"; every Deployment runs `1.0.13` afterwards (Helm revision 3) |
 | Status | **Pass** |
-| Evidence | [04-jenkins-builds.txt](evidence/text/04-jenkins-builds.txt), [04-jenkins-webhook.txt](evidence/text/04-jenkins-webhook.txt); screenshots `04-jenkins-pipeline.png`, `04-jenkins-pipeline-build13-deploy.png`, `04-jenkins-webhook-build.png`, `04-jenkins-build13-console.png` |
+| Evidence | [04-jenkins-builds.txt](evidence/text/04-jenkins-builds.txt), [04-jenkins-webhook.txt](evidence/text/04-jenkins-webhook.txt); screenshots `jenkins-pipeline.png`, `jenkins-deploy-build.png`, `jenkins-webhook-trigger.png` |
 | Corrective action | #11: reproduced locally (3-10 of 12 rounds) and traced to the local Nginx gateway: its default `max_fails=1 / fail_timeout=10s` took both chat replicas out of rotation when the readiness probe hit them before they listened, so WebSocket upgrades got `502 no live upstreams`. Fixed with an explicit upstream using `max_fails=0` (commit `78e85a7`); 3 fresh stacks then delivered 60 of 60 rounds, and builds #12 and #13 passed. The chat test now prints the handshake cause. This affected only the local/CI gateway, not the Kubernetes Ingress |
 
 ### TC-05 EKS cluster is operational
@@ -89,7 +89,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | Cluster `ACTIVE`, three nodes `Ready` |
 | Actual | `streamingapp-eks` ACTIVE, Kubernetes 1.36; three t3.medium nodes `Ready` (v1.36.7-eks, Amazon Linux 2023) in three availability zones; add-ons vpc-cni, kube-proxy, coredns, eks-pod-identity-agent, aws-ebs-csi-driver, metrics-server, amazon-cloudwatch-observability; AWS Load Balancer Controller 2/2. Creation took 15.5 minutes |
 | Status | **Pass** |
-| Evidence | [05-eks-cluster.txt](evidence/text/05-eks-cluster.txt), [05-eks-addons.txt](evidence/text/05-eks-addons.txt), [06-nodes.txt](evidence/text/06-nodes.txt); screenshots `06-nodes.png`, `05-eks-cluster.png` (console, still to take) |
+| Evidence | [05-eks-cluster.txt](evidence/text/05-eks-cluster.txt), [05-eks-addons.txt](evidence/text/05-eks-addons.txt), [06-nodes.txt](evidence/text/06-nodes.txt); screenshots `eks-nodes.png`, `eks-cluster.png` (console, still to take) |
 | Corrective action | None |
 
 ### TC-06 All pods Running and Ready
@@ -101,8 +101,8 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | 12 pods, all `1/1 Running`, no restarts |
 | Actual | EKS: 12 pods `1/1 Running`, 0 restarts, spread over the three nodes. Every pod behind the ALB (auth, streaming, admin, chat, frontend) carries its `target-health.elbv2.k8s.aws/...` readiness gate. (Local kind: same, without gates) |
 | Status | **Pass** |
-| Evidence | [07-pods-svc-ingress-all.txt](evidence/text/07-pods-svc-ingress-all.txt), [07-app-namespace.txt](evidence/text/07-app-namespace.txt); screenshots `07-pods-svc-ingress.png`, `07b-app-namespace.png` |
-| Corrective action | Observation: the gate is injected only into pods created after the ALB target groups exist. The frontend pods from the very first install therefore had none until the next rollout (the Jenkins deploy, build #13) replaced them. Documented in [troubleshooting.md](troubleshooting.md) |
+| Evidence | [07-pods-svc-ingress-all.txt](evidence/text/07-pods-svc-ingress-all.txt), [07-app-namespace.txt](evidence/text/07-app-namespace.txt); screenshots `kubernetes-pods.png`, `kubernetes-namespace.png` |
+| Corrective action | Observation: the gate is injected only into pods created after the ALB target groups exist. The frontend pods from the very first install therefore had none until the next rollout (the Jenkins deploy, build #13) replaced them. Fix: `kubectl -n streamingapp rollout restart deploy/frontend` |
 
 ### TC-07 Services resolve inside the cluster
 
@@ -113,7 +113,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | Test phase `Succeeded` |
 | Actual | EKS: `streamingapp-smoke-test` phase `Succeeded` (3 s). Backends connected to MongoDB; chat to Redis |
 | Status | **Pass** |
-| Evidence | [08-helm-release.txt](evidence/text/08-helm-release.txt); screenshot `08-helm-release.png` |
+| Evidence | [08-helm-release.txt](evidence/text/08-helm-release.txt); screenshot `helm-deployment.png` |
 | Corrective action | None |
 
 ### TC-08 Ingress routes
@@ -125,7 +125,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | `/api/auth`, `/api/streaming`, `/api/admin`, `/api/chat` answer from their own service; `/socket.io` returns HTTP 101; a foreign origin is rejected |
 | Actual | EKS through the ALB: all six checks pass (101 Switching Protocols on `/socket.io`) |
 | Status | **Pass** |
-| Evidence | [09-smoke-test-eks.txt](evidence/text/09-smoke-test-eks.txt); screenshot `09-smoke-test-eks.png` |
+| Evidence | [09-smoke-test-eks.txt](evidence/text/09-smoke-test-eks.txt); screenshot `smoke-test.png` |
 | Corrective action | None |
 
 ### TC-09 Frontend loads
@@ -137,7 +137,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | HTTP 200 for `/`, `/browse` and the JavaScript bundle; page renders |
 | Actual | EKS: all three pass; the landing page renders in Edge |
 | Status | **Pass** |
-| Evidence | Screenshot `09-frontend.png` |
+| Evidence | [09-smoke-test-eks.txt](evidence/text/09-smoke-test-eks.txt) (TC-09a to TC-09c); screenshot `application-login.png` |
 | Corrective action | None |
 
 ### TC-10 A new user can register
@@ -149,7 +149,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | HTTP 201; the app shows success |
 | Actual | EKS: HTTP 201; in the browser the app redirects to Sign In with "Registration successful. Please sign in." |
 | Status | **Pass** |
-| Evidence | Screenshot `10-register.png` |
+| Evidence | Screenshot `application-register.png` |
 | Corrective action | None |
 
 ### TC-11 Login returns a valid JWT
@@ -161,7 +161,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | HTTP 200 with a three-part token; `/api/auth/verify` 200; admin API 403 for a normal user; chat history 200 |
 | Actual | EKS: all four pass; in the browser the new user lands on Browse with name and e-mail in the header |
 | Status | **Pass** |
-| Evidence | Screenshot `10-login.png` |
+| Evidence | Screenshot `application-login.png` |
 | Corrective action | None |
 
 ### TC-12 Admin uploads a video and a thumbnail
@@ -173,7 +173,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | Upload succeeds; objects under `videos/` and `thumbnails/` in the bucket |
 | Actual | EKS: smoke test TC-12 passes (three runs). Upload through the dashboard form ("Test Pattern Demo", a 5-second generated test pattern, 527 KB) succeeded; the bucket holds `videos/...-sample.mp4` and `thumbnails/...-thumb.jpg`, written by the pods through EKS Pod Identity (no keys in the cluster) |
 | Status | **Pass** |
-| Evidence | [09-smoke-test-eks.txt](evidence/text/09-smoke-test-eks.txt); screenshots `11a-upload-form.png`, `11-upload.png` |
+| Evidence | [09-smoke-test-eks.txt](evidence/text/09-smoke-test-eks.txt); screenshots `video-upload.png`, `video-management.png` |
 | Corrective action | The first smoke runs left the bucket empty: the smoke test deletes its sample afterwards by design. `KEEP_UPLOAD=1` keeps it |
 
 ### TC-13 Uploaded content appears in the catalogue
@@ -185,7 +185,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | The video and its thumbnail are shown |
 | Actual | EKS: pass; the video is the featured title and in "Trending For You" with its thumbnail |
 | Status | **Pass** |
-| Evidence | Screenshot `12-catalogue.png` |
+| Evidence | Screenshot `application-login.png` (browse page with the uploaded video) |
 | Corrective action | None |
 
 ### TC-14 Video playback
@@ -197,7 +197,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | HTTP 206; the video plays |
 | Actual | EKS: HTTP 206 and 200. In Edge the player reached 1.6 s of 5.0 s and was playing (`paused=false`) when the screenshot was taken |
 | Status | **Pass** |
-| Evidence | Screenshot `12-playback.png` |
+| Evidence | Screenshot `video-playback.png` |
 | Corrective action | None |
 
 ### TC-15 Live chat between two clients
@@ -209,7 +209,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | 8 of 8 rounds; both sessions see both users' messages |
 | Actual | EKS: 8 of 8 rounds in every smoke-test run (five runs). Browser: a viewer and an admin in separate browser contexts exchanged three messages; each session shows all three with the sender names. (Local control run without Redis: 2 of 8, which shows the Redis adapter is what makes it work) |
 | Status | **Pass** |
-| Evidence | Screenshot `13-chat-two-tabs.png` |
+| Evidence | Screenshot `live-chat.png` |
 | Corrective action | See TC-04 (local gateway only) |
 
 ### TC-16 Streaming service scales to four replicas
@@ -221,7 +221,7 @@ hand-pushed tags (ECR tags are mutable).
 | Expected | 4/4 Ready; no failed requests |
 | Actual | EKS: 4/4 Ready (was 2), new pods on two different nodes; 215 probe requests in this phase, 0 failed |
 | Status | **Pass** |
-| Evidence | [scale-test-20261212-022220.txt](evidence/text/scale-test-20261212-022220.txt); screenshot `14-16-scale-update-selfheal.png` |
+| Evidence | [scale-test-20261212-022220.txt](evidence/text/scale-test-20261212-022220.txt); screenshot `scaling-rolling-update.png` |
 | Corrective action | None |
 
 ### TC-17 Rolling update and rollback
@@ -283,8 +283,8 @@ and the `preStop` delay together give zero failed requests during rollouts.
 | Procedure | `bash infrastructure/cloudwatch/setup-monitoring.sh`; alarm states |
 | Expected | Metrics arrive; alarms leave `INSUFFICIENT_DATA` |
 | Actual | Add-on ACTIVE (CloudWatch agent and Fluent Bit on all three nodes). All 22 alarms, which read Container Insights and ALB metrics, moved to `OK`, i.e. their metrics have data points |
-| Status | **Pass** (CLI). Dashboard screenshot: still to take |
-| Evidence | [19-cloudwatch-alarms.txt](evidence/text/19-cloudwatch-alarms.txt); screenshot `17-cloudwatch-dashboard.png` (console) |
+| Status | **Pass** (CLI). Console screenshot: still to take |
+| Evidence | [19-cloudwatch-alarms.txt](evidence/text/19-cloudwatch-alarms.txt); screenshot `cloudwatch-metrics.png` (console, still to take) |
 | Corrective action | None |
 
 ### TC-22 CloudWatch receives application logs
@@ -296,7 +296,7 @@ and the `preStop` delay together give zero failed requests during rollouts.
 | Expected | Log lines from the application pods; retention 7 days |
 | Actual | Four log groups with 7-day retention; application log lines from the `streamingapp` pods (JSON with `log` and `kubernetes.*` fields) |
 | Status | **Pass** |
-| Evidence | [17-cloudwatch-log-groups.txt](evidence/text/17-cloudwatch-log-groups.txt); screenshot `18-cloudwatch-logs.png` (console, still to take) |
+| Evidence | [17-cloudwatch-log-groups.txt](evidence/text/17-cloudwatch-log-groups.txt); screenshot `cloudwatch-logs.png` (console, still to take) |
 | Corrective action | None |
 
 ### TC-23 CloudWatch alarms and the error metric
@@ -308,8 +308,8 @@ and the `preStop` delay together give zero failed requests during rollouts.
 | Expected | Alarms listed; the error metric counts 3 |
 | Actual | 22 alarms, all `OK`. The metric filter matched the three error lines and `StreamingApp/ApplicationErrorCount` reported a sum of 3 - this verifies the filter's field names against real Fluent Bit records. E-mail delivery: the SNS subscription has not been confirmed yet, so no notification test |
 | Status | **Pass** (alarms, metric filter). Notification delivery: **Not Executed** |
-| Evidence | [19-cloudwatch-alarms.txt](evidence/text/19-cloudwatch-alarms.txt); screenshots `19-cloudwatch-alarms-cli.png`, `19-cloudwatch-alarms.png` (console) |
-| Corrective action | Confirm the subscription e-mail, then `aws cloudwatch set-alarm-state` as described in [monitoring.md](monitoring.md) |
+| Evidence | [19-cloudwatch-alarms.txt](evidence/text/19-cloudwatch-alarms.txt); screenshot `cloudwatch-alarms.png` |
+| Corrective action | Confirm the subscription e-mail, then test with `aws cloudwatch set-alarm-state --alarm-name streamingapp-node-cpu-high --state-value ALARM --state-reason test` |
 
 ### TC-24 ChatOps notifications (optional)
 
@@ -320,8 +320,8 @@ and the `preStop` delay together give zero failed requests during rollouts.
 | Expected | Two messages in the channel |
 | Actual | Not deployed. Template passes `cfn-lint` 1.63; Lambda handler tested offline. The pipeline's notify step ran in every build and correctly only warned that the topic does not exist |
 | Status | **Not Executed** (static checks: Pass) |
-| Evidence | Screenshot `20-chatops-notification.png` |
-| Corrective action | START-HERE step 15 |
+| Evidence | None |
+| Corrective action | None (optional bonus, not deployed) |
 
 ## Static validation (no cluster needed)
 

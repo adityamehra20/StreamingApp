@@ -1,5 +1,5 @@
 {{- if .Values.mongo.enabled }}
-# Headless Service: gives the StatefulSet a stable DNS name, mongo.<namespace>.svc
+# Headless Service: stable DNS name mongo.<namespace>.svc
 apiVersion: v1
 kind: Service
 metadata:

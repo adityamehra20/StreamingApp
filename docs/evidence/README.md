@@ -72,6 +72,21 @@ The `local-*` files are pre-validation on a local cluster; all other files come 
 
 The numbers 1 to 20 match the evidence list in the project brief.
 
+## Additional captured screenshots
+
+These genuine AWS and application screenshots were added to this folder:
+
+- CloudWatch: `Cloud Watch.png`, `Cloud Watch Container Insights.png`,
+  `Cloud Watch Alarms.png`, `StreamingApp on EKS.png`
+- EC2 and storage: `EC2 Instances.png`, `EC2  Security Groups.png`,
+  `EC2 Auto Scaling.png`, `ECR.png`, `S3.png`
+- EKS: `EKS.png`, `EKS clusters.png`, `EKS Compute.png`, `EKS Resourses.png`
+- Jenkins: `Jenkins.png`, `Jeniks stages.png`, `Jenkins CI CD.png`, `Jenkins Console.png`
+- Docker and terminal: `Docker Images.png`, `Terminal Output.png`
+- Application: `Streaming URL.png`, `Login.png`, `Webpage_Browse.png`,
+  `Webpage_Registration success.png`, `Admin page.png`
+- SNS confirmation: `AWS Notification - Subscription Confirmation.png`
+
 ## Refreshing the text evidence
 
 ```bash

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# usage: scripts/collect-evidence.sh
+# Save ECR, S3, EKS and CloudWatch status to docs/evidence/text.
+# Usage: scripts/collect-evidence.sh
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config
@@ -8,8 +9,10 @@ require_aws
 OUT=docs/evidence/text
 mkdir -p "$OUT"
 
+# Hide the AWS account ID in saved files
 mask() { sed "s/${AWS_ACCOUNT_ID}/<ACCOUNT_ID>/g"; }
 
+# Run a command and save its output (failures are noted, not fatal)
 save() {
   local f="$OUT/$1" title="$2"
   shift 2
@@ -18,9 +21,9 @@ save() {
     echo "# Command : $*"
     echo "# Captured: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
     echo
-    "$@" 2>&1 || printf '\n[command exited with an error]\n'
+    "$@" 2>&1 || printf '\n[heads up: this command failed, see the output above]\n'
   } | mask > "$f"
-  log "saved $f"
+  log "wrote $f"
 }
 
 save 02-ecr-repositories.txt "Amazon ECR repositories" \
@@ -38,9 +41,10 @@ save 03-s3-bucket.txt "S3 media bucket: public access block" \
 save 03-s3-bucket-encryption.txt "S3 media bucket: default encryption" \
   aws s3api get-bucket-encryption --bucket "$S3_BUCKET" --output table
 
+# Stop here if the cluster doesn't exist
 if ! aws eks describe-cluster --name "$CLUSTER_NAME" >/dev/null 2>&1; then
-  warn "cluster $CLUSTER_NAME not found, skipping the EKS part. Run again after deploying."
-  ok "done, files are in $OUT"
+  warn "Couldn't find the $CLUSTER_NAME cluster, so I'm skipping the EKS bits. Run this again once it's deployed."
+  ok "All done (partial run). You'll find the files in $OUT"
   exit 0
 fi
 
@@ -69,19 +73,19 @@ save 19-cloudwatch-alarms.txt "CloudWatch alarms" \
   aws cloudwatch describe-alarms --alarm-name-prefix "${PROJECT_NAME}-" --output table \
   --query 'MetricAlarms[].[AlarmName,StateValue,MetricName]'
 
-# needs ADMIN_EMAIL/ADMIN_PASSWORD and SAMPLE_VIDEO/SAMPLE_THUMB for the upload checks
+# Smoke test via Ingress (uploads need ADMIN_EMAIL/ADMIN_PASSWORD, SAMPLE_VIDEO/SAMPLE_THUMB)
 host=$(ingress_host)
 if [ -n "$host" ]; then
   save 09-smoke-test-eks.txt "Smoke test against the Ingress (http://$host)" \
     bash scripts/smoke-test.sh "http://$host"
 fi
 
-# other scripts (scale-test.sh etc.) also write here
+# Mask the account ID in all evidence files (other scripts write here too)
 for f in "$OUT"/*.txt; do
   if grep -q "$AWS_ACCOUNT_ID" "$f"; then
     mask < "$f" > "$f.tmp" && mv "$f.tmp" "$f"
-    log "masked account id in $f"
+    log "hid the account ID in $f"
   fi
 done
 
-ok "done, files are in $OUT"
+ok "All done! You'll find the files in $OUT"

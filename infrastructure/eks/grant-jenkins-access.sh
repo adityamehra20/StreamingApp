@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Allow the Jenkins EC2 role to deploy to the application namespace only (EKS access entry with
-# the AmazonEKSEditPolicy scoped to one namespace - no cluster-admin rights).
-#
-#   infrastructure/eks/grant-jenkins-access.sh                       # role created by launch-ec2.sh
-#   infrastructure/eks/grant-jenkins-access.sh arn:aws:iam::...:role/other-role
+# Let the Jenkins IAM role deploy to the app namespace only (EKS access entry, no cluster-admin).
+# Usage: infrastructure/eks/grant-jenkins-access.sh [role-arn]
 
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib/common.sh"
 load_config

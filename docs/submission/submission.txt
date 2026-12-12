@@ -12,17 +12,15 @@ Project description
 The StreamingApp MERN application (four Node.js services and a React frontend) is containerized,
 built and published to Amazon ECR by a Jenkins pipeline, and deployed to Amazon EKS with a Helm
 chart behind a single Application Load Balancer Ingress. MongoDB runs with persistent storage,
-media is stored in Amazon S3, metrics and logs are collected in Amazon CloudWatch with alarms and
-a dashboard, and pipeline results are published to SNS for chat notifications.
+media is stored in Amazon S3, and metrics, logs and alarms are collected in Amazon CloudWatch.
 
 Where to look
 -------------
-README.md                               overview, architecture diagrams, commands
-START-HERE.md                           step-by-step deployment guide
+README.md                               overview, architecture, commands, results
+docs/deployment-guide.md                step-by-step deployment guide
 helm/streamingapp/                      Helm chart
 Jenkinsfile                             CI/CD pipeline
-docs/test-results.md                    test plan and actual results
-docs/requirements-traceability.md       every requirement mapped to its implementation
+docs/test-results.md                    test cases and actual results
 docs/evidence/                          screenshots and command outputs
 
 Docker Hub images

@@ -1,19 +1,6 @@
 #!/usr/bin/env bash
-# Remove the AWS resources of this project. Nothing is deleted unless you name what to delete
-# and type the confirmation.
-#
-#   scripts/cleanup.sh                 # list what exists (read-only)
-#   scripts/cleanup.sh --app           # Helm release, ALB, MongoDB volume, Kubernetes Secret
-#   scripts/cleanup.sh --monitoring    # CloudWatch add-on, alarms, dashboard, log groups, alarm topic
-#   scripts/cleanup.sh --chatops       # ChatOps stack (SNS topics, Lambda) and its SSM parameters
-#   scripts/cleanup.sh --jenkins       # Jenkins EC2 instance, security group, IAM role
-#   scripts/cleanup.sh --cluster       # EKS cluster, node group, VPC, load balancer controller roles
-#   scripts/cleanup.sh --registry      # the five ECR repositories and all images
-#   scripts/cleanup.sh --bucket        # the S3 media bucket and every object in it
-#   scripts/cleanup.sh --all           # everything above, in a safe order
-#
-# Do NOT run this before your submission has been evaluated if the assessor may want to see the
-# running application. Collect the evidence first (scripts/collect-evidence.sh + screenshots).
+# Delete project AWS resources (asks for confirmation). No flags = list only.
+# Usage: scripts/cleanup.sh [--app] [--monitoring] [--chatops] [--jenkins] [--cluster] [--registry] [--bucket] [--all]
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config
@@ -66,7 +53,7 @@ fi
 inventory
 confirm "Delete the selected resources of project '$PROJECT_NAME' in account $AWS_ACCOUNT_ID? This cannot be undone."
 
-# --- Application (must go first: deleting the Ingress is what removes the ALB) -----------------
+# Delete app first: removing the Ingress removes the ALB
 if [ "$DO_APP" -eq 1 ] && cluster_exists; then
   need kubectl helm
   aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" >/dev/null
@@ -80,7 +67,7 @@ if [ "$DO_APP" -eq 1 ] && cluster_exists; then
   ok "Application removed"
 fi
 
-# --- Monitoring --------------------------------------------------------------------------------
+# Monitoring
 if [ "$DO_MON" -eq 1 ]; then
   log "Removing CloudWatch alarms, dashboard, metric filter, add-on and log groups"
   names="$(aws cloudwatch describe-alarms --alarm-name-prefix "${PROJECT_NAME}-" --query 'MetricAlarms[].AlarmName' --output text 2>/dev/null || true)"
@@ -101,7 +88,7 @@ if [ "$DO_MON" -eq 1 ]; then
   ok "Monitoring removed"
 fi
 
-# --- ChatOps -----------------------------------------------------------------------------------
+# ChatOps
 if [ "$DO_CHAT" -eq 1 ]; then
   log "Removing the ChatOps stack and its parameters"
   aws cloudformation delete-stack --stack-name "${PROJECT_NAME}-chatops" >/dev/null 2>&1 || true
@@ -112,7 +99,7 @@ if [ "$DO_CHAT" -eq 1 ]; then
   ok "ChatOps removed"
 fi
 
-# --- Jenkins -----------------------------------------------------------------------------------
+# Jenkins
 if [ "$DO_JENKINS" -eq 1 ]; then
   ids="$(jenkins_instance)"
   if [ -n "$ids" ]; then
@@ -133,7 +120,7 @@ if [ "$DO_JENKINS" -eq 1 ]; then
   ok "Jenkins removed"
 fi
 
-# --- Cluster -----------------------------------------------------------------------------------
+# Cluster (refuse if an Ingress remains, or its ALB would be orphaned)
 if [ "$DO_CLUSTER" -eq 1 ] && cluster_exists; then
   need eksctl kubectl
   aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" >/dev/null
@@ -154,7 +141,7 @@ if [ "$DO_CLUSTER" -eq 1 ] && cluster_exists; then
   ok "Cluster removed"
 fi
 
-# --- Registry and bucket -----------------------------------------------------------------------
+# ECR repositories and S3 bucket
 if [ "$DO_ECR" -eq 1 ]; then
   for repo in $(image_repos); do
     aws ecr delete-repository --repository-name "$repo" --force >/dev/null 2>&1 || true

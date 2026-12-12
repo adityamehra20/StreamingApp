@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# Build the five application images with local names (streaming-auth:<tag>, ...).
-# Build contexts are the ones from the assignment guide: authService and frontend build from
-# their own folder, the other three use backend/ as context.
-#
-#   scripts/build-images.sh                    # all five, tag from config/project.env (IMAGE_TAG)
-#   scripts/build-images.sh --tag 1.0.1        # another version
-#   scripts/build-images.sh --tag 1.0.1 --service auth
-#   scripts/build-images.sh --no-cache
+# Build the five app Docker images locally (streaming-auth:<tag>, ...).
+# Usage: scripts/build-images.sh [--tag 1.0.1] [--service auth] [--no-cache]
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config
@@ -26,9 +20,9 @@ done
 
 docker info >/dev/null 2>&1 || die "Docker is not running. Start Docker Desktop (or the docker service) first."
 
-# EKS worker nodes are x86_64; build for that platform even on an ARM laptop
+# EKS nodes are x86_64, so build amd64 even on an ARM laptop
 EXTRA+=(--platform "${BUILD_PLATFORM:-linux/amd64}")
-# Plain single-manifest images are easier to read in ECR / Docker Hub than index + attestation
+# Skip provenance attestation so ECR shows a plain single image
 if docker buildx version >/dev/null 2>&1; then EXTRA+=(--provenance=false); fi
 
 REVISION="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"

@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# Installs Jenkins LTS and the pipeline tooling on Ubuntu 24.04 (used as EC2 user data by
-# launch-ec2.sh; can also be run by hand with sudo on an existing instance).
-#
-# Installs: Java 21, Jenkins LTS, Docker Engine + Buildx + Compose, Git, AWS CLI v2, kubectl,
-#           Helm 3, kubeconform, Node.js (for the chat smoke test)
-# No credentials are stored: the instance gets its AWS permissions from its IAM instance profile.
+# EC2 user data: install Jenkins, Docker, AWS CLI, kubectl, Helm, kubeconform and Node.js on Ubuntu 24.04.
+# No credentials stored: AWS access comes from the instance IAM role.
 
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -17,7 +13,7 @@ apt-get update
 apt-get install -y ca-certificates curl wget gnupg unzip git fontconfig openjdk-21-jre \
   docker.io docker-buildx docker-compose-v2 nodejs npm
 
-# Jenkins LTS (Java must be installed first; repository key as documented on jenkins.io)
+# Install Jenkins LTS
 install -d -m 0755 /etc/apt/keyrings
 wget -q -O /etc/apt/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
 echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" \
@@ -35,7 +31,7 @@ unzip -q -o /tmp/awscliv2.zip -d /tmp
 /tmp/aws/install --update
 rm -rf /tmp/aws /tmp/awscliv2.zip
 
-# kubectl (latest patch of the cluster's minor version)
+# Install kubectl (matching cluster version)
 KUBECTL_VERSION="$(curl -fsSL "https://dl.k8s.io/release/stable-${KUBECTL_MINOR}.txt")"
 curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
 chmod 0755 /usr/local/bin/kubectl
@@ -45,7 +41,7 @@ curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" | tar -
 install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
 rm -rf /tmp/linux-amd64
 
-# kubeconform (Kubernetes schema validation in the pipeline)
+# Install kubeconform (manifest validation)
 curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
   | tar -xz -C /usr/local/bin kubeconform
 

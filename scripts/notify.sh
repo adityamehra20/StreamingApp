@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Publish a pipeline / deployment event to the SNS topics created by infrastructure/chatops
-# (optional ChatOps integration). Never fails the caller: a missing topic only prints a warning.
-#
-#   scripts/notify.sh success "Subject" "Message"
-#   scripts/notify.sh failure "Subject" "Message"
+# Send a pipeline notification to SNS (optional ChatOps; never fails the caller).
+# Usage: scripts/notify.sh success|failure "Subject" "Message"
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config

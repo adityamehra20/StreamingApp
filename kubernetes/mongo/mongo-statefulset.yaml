@@ -58,6 +58,7 @@ spec:
                 secretKeyRef:
                   name: streamingapp-secrets
                   key: MONGO_ROOT_PASSWORD
+          # Health checks
           startupProbe:
             tcpSocket:
               port: mongo
@@ -89,6 +90,7 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data/db
+  # Persistent storage for MongoDB
   volumeClaimTemplates:
     - metadata:
         name: data

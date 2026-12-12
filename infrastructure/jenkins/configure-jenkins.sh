@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
-# Configure the Jenkins EC2 instance from your own computer - no SSH, no setup-wizard clicking.
-# Uses AWS Systems Manager Run Command (the instance role from launch-ec2.sh allows it).
-#
-#   infrastructure/jenkins/configure-jenkins.sh               # plugins, admin user, pipeline job, GitHub webhook
-#   infrastructure/jenkins/configure-jenkins.sh --build       # start a pipeline build (default parameters)
-#   infrastructure/jenkins/configure-jenkins.sh --build DEPLOY_TO_EKS=true   # ... with parameters
-#   infrastructure/jenkins/configure-jenkins.sh --password    # print the Jenkins admin password
-#
-# Settings: GITHUB_USER (config/project.env), GIT_BRANCH (default: current branch), gh CLI for the webhook.
+# Configure Jenkins on EC2 over AWS SSM (no SSH): plugins, pipeline job, GitHub webhook.
+# Usage: infrastructure/jenkins/configure-jenkins.sh [--build [NAME=value ...]] [--password]
 
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib/common.sh"
 load_config
@@ -24,7 +17,7 @@ INSTANCE_ID="$(aws ec2 describe-instances --filters "Name=tag:Name,Values=$NAME"
 PUBLIC_DNS="$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].PublicDnsName' --output text)"
 JENKINS_URL="http://${PUBLIC_DNS}:8080/"
 
-# Run shell commands on the instance and print their output. Usage: ssm_run <timeout-seconds> <command>...
+# Run commands on the instance via SSM. Usage: ssm_run <timeout-seconds> <command>...
 ssm_run() {
   local timeout="$1" params="$WORK_DIR/ssm-params.json" id status
   shift
@@ -85,7 +78,7 @@ ssm_run 1500 \
   "bash /tmp/jenkins-bootstrap.sh '$REPO_URL' '$BRANCH' '$JENKINS_URL' > /tmp/jenkins-bootstrap.log 2>&1; rc=\$?" \
   "tail -n 15 /tmp/jenkins-bootstrap.log; exit \$rc"
 
-# GitHub webhook (needs the gh CLI logged in as the repository owner)
+# Create GitHub webhook (needs gh CLI login)
 HOOK_URL="${JENKINS_URL}github-webhook/"
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   existing="$(gh api "repos/${GITHUB_USER}/StreamingApp/hooks" --jq ".[] | select(.config.url == \"$HOOK_URL\") | .id")"

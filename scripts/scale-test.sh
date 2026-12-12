@@ -1,20 +1,7 @@
 #!/usr/bin/env bash
-# Scaling, rolling update and self-healing demonstration with MEASURED availability.
-#
-# While the steps run, a background probe requests one endpoint of every service through the
-# public entry point in a continuous loop (roughly once per second each) and records each response. The report shows how many
-# requests failed in every phase - zero downtime is measured, not assumed.
-#
-#   scripts/scale-test.sh                          # full demo against the Ingress of the current cluster
-#   scripts/scale-test.sh --base-url http://...    # explicit entry point
-#   scripts/scale-test.sh --new-tag 1.0.1          # auth image version for the rolling update (default 1.0.1)
-#   scripts/scale-test.sh --replicas 4             # target replica count for streaming (default 4)
-#   scripts/scale-test.sh --skip-update            # scaling and self-healing only
-#   scripts/scale-test.sh --rollback               # also demonstrate "helm rollback" after the update
-#   scripts/scale-test.sh --mongo                  # also restart MongoDB and check that data persisted
-#
-# Before running the update step, publish the new auth image:
-#   scripts/build-images.sh --tag 1.0.1 --service auth && scripts/push-ecr.sh --tag 1.0.1 --service auth
+# Test scaling, rolling update and self-healing while probing every service for downtime.
+# Usage: scripts/scale-test.sh [--base-url URL] [--new-tag 1.0.1] [--replicas 4] [--skip-update] [--rollback] [--mongo]
+# Push the new auth image first: build-images.sh --tag 1.0.1 --service auth && push-ecr.sh --tag 1.0.1 --service auth
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config
@@ -55,7 +42,7 @@ PHASE_FILE="$WORK_DIR/phase-$STAMP"
 : > "$PROBE_LOG"
 echo baseline > "$PHASE_FILE"
 
-# service | path | expected status (401 = the service answered and asked for a token)
+# service | path | expected status (401 = service is up, needs a token)
 PROBES=(
   "frontend|/|200"
   "auth|/api/auth/verify|401"
@@ -64,6 +51,7 @@ PROBES=(
   "chat|/api/chat/history/probe|401"
 )
 
+# Background probe: hit every service in a loop and log each result
 probe_loop() {
   local item name path want code phase
   while [ -f "$PHASE_FILE" ]; do
@@ -107,7 +95,7 @@ $K get deploy -o wide
 probe_loop &
 sleep 10
 
-# The numbers are only meaningful if the probe itself works: every baseline request must succeed
+# Baseline must be 100% OK, otherwise the numbers mean nothing
 baseline_failed="$(awk '$5 != "ok"' "$PROBE_LOG" | wc -l | tr -d ' ')"
 baseline_total="$(wc -l < "$PROBE_LOG" | tr -d ' ')"
 if [ "$baseline_total" -eq 0 ] || [ "$baseline_failed" -gt 0 ]; then
@@ -115,7 +103,7 @@ if [ "$baseline_total" -eq 0 ] || [ "$baseline_failed" -gt 0 ]; then
 fi
 ok "Baseline clean: $baseline_total of $baseline_total probe requests succeeded"
 
-# --- 1. Scale the streaming service ------------------------------------------------------------
+# 1. Scale the streaming service
 phase scale
 before="$(ready_of streaming)"
 log "kubectl scale deploy/streaming --replicas=$REPLICAS   (currently ${before:-0} ready)"
@@ -133,12 +121,12 @@ fi
 $K get pods -l app.kubernetes.io/component=streaming -o wide
 sleep 5
 
-# --- 2. Rolling update of the auth service -----------------------------------------------------
+# 2. Rolling update of the auth service
 if [ "$DO_UPDATE" -eq 1 ]; then
   phase update
   old_image="$(image_of auth)"
   log "helm upgrade $HELM_RELEASE --set services.auth.tag=$NEW_TAG   (current image: $old_image)"
-  # streaming.replicas is passed as well so the release values match the manual scaling above
+  # Keep streaming.replicas in sync with the manual scale above
   if helm upgrade "$HELM_RELEASE" "$CHART_DIR" -n "$NAMESPACE" --reuse-values \
        --set "services.auth.tag=$NEW_TAG" --set "services.streaming.replicas=$REPLICAS" >/dev/null \
      && $K rollout status deploy/auth --timeout=300s; then
@@ -169,7 +157,7 @@ if [ "$DO_UPDATE" -eq 1 ]; then
   fi
 fi
 
-# --- 3. Self-healing ---------------------------------------------------------------------------
+# 3. Self-healing: delete a pod and wait for a replacement
 phase selfheal
 desired="$($K get deploy streaming -o jsonpath='{.spec.replicas}')"
 victim="$($K get pods -l app.kubernetes.io/component=streaming -o jsonpath='{.items[0].metadata.name}')"
@@ -192,7 +180,7 @@ fi
 $K get pods -l app.kubernetes.io/component=streaming
 sleep 10
 
-# --- 4. MongoDB persistence (optional, causes a short planned database outage) -----------------
+# 4. MongoDB persistence (optional, short planned DB outage)
 if [ "$DO_MONGO" -eq 1 ]; then
   phase mongo-restart
   marker="persist-$(date +%s)@example.com"
@@ -216,7 +204,7 @@ if [ "$DO_MONGO" -eq 1 ]; then
   sleep 5
 fi
 
-# --- Report ------------------------------------------------------------------------------------
+# Report
 rm -f "$PHASE_FILE"
 wait 2>/dev/null || true
 
@@ -233,7 +221,7 @@ availability="$(awk '
     }
   }' "$PROBE_LOG")"
 
-# Requests that failed outside the planned MongoDB restart count against zero downtime
+# Failures outside the planned Mongo restart count as downtime
 unplanned="$(awk '$2 != "mongo-restart" && $5 != "ok"' "$PROBE_LOG" | wc -l | tr -d ' ')"
 total_requests="$(awk '$2 != "mongo-restart"' "$PROBE_LOG" | wc -l | tr -d ' ')"
 if [ "$total_requests" -gt 0 ] && [ "$unplanned" -eq 0 ]; then

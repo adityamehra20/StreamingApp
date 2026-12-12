@@ -1,11 +1,5 @@
-# Optional Horizontal Pod Autoscalers (needs metrics-server, installed as an EKS add-on).
-#
-# Keep this file OUT of the release while demonstrating manual scaling: an HPA owns the replica
-# count of its Deployment and would immediately undo "kubectl scale deploy/streaming --replicas=4".
-# Enable it afterwards:
-#   scripts/deploy.sh --hpa
-# When autoscaling is enabled for a service the chart stops setting "replicas", so Helm upgrades
-# do not fight the autoscaler.
+# Optional HPAs (needs metrics-server). Enable with: scripts/deploy.sh --hpa
+# Leave out during the manual scaling demo: an HPA would undo "kubectl scale".
 
 services:
   auth:

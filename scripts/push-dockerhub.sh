@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Publish the five images to Docker Hub as <user>/streaming-<service>:<tag> (assignment guide, Task 1).
-#
-# Log in once with `docker login` (use an access token as the password), or let the script log in
-# by exporting DOCKERHUB_TOKEN (this is what the Jenkins pipeline does).
-#
-#   scripts/push-dockerhub.sh                 # tag from config/project.env
-#   scripts/push-dockerhub.sh --tag 1.0.1 [--service auth]
+# Push the five images to Docker Hub (log in with `docker login` or set DOCKERHUB_TOKEN).
+# Usage: scripts/push-dockerhub.sh [--tag 1.0.1] [--service auth]
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config

@@ -1,26 +1,22 @@
 #!/usr/bin/env bash
-# Shared helpers for every script in this repository.
-#   source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
-#
-# Works in Git Bash on Windows, WSL2, Linux and macOS. Scripts always run from the repository
-# root and use relative paths, so the Windows builds of aws/kubectl/helm receive paths they understand.
+# Shared helpers used by all scripts (logging, config, AWS checks).
+# Usage: source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-# Stop Git Bash from rewriting arguments such as /aws/containerinsights/... into Windows paths
+# Stop Git Bash rewriting args like /aws/... into Windows paths
 export MSYS_NO_PATHCONV=1
 export MSYS2_ARG_CONV_EXCL='*'
 export AWS_PAGER=""
 
-# Scratch directory inside the repository (git-ignored), referenced with a relative path
+# Scratch directory (git-ignored)
 WORK_DIR=".tmp"
 
-# Where curl should discard response bodies. Git Bash runs the native Windows curl, and because
-# path conversion is disabled above it cannot open /dev/null (it exits with code 23 even though
-# the request succeeded), so the Windows null device is used there.
+# Git Bash uses Windows curl, which can't open /dev/null with path
+# conversion off (exit 23), so use the NUL device there.
 case "$(uname -s 2>/dev/null)" in
   MINGW*|MSYS*|CYGWIN*) NULL_DEVICE="NUL" ;;
   *)                    NULL_DEVICE="/dev/null" ;;
@@ -34,11 +30,11 @@ die()  { printf '\033[1;31m[FAIL]\033[0m %s\n' "$*" >&2; exit 1; }
 need() {
   local tool
   for tool in "$@"; do
-    command -v "$tool" >/dev/null 2>&1 || die "'$tool' is not installed or not on PATH. See START-HERE.md."
+    command -v "$tool" >/dev/null 2>&1 || die "'$tool' is not installed or not on PATH. See README.md."
   done
 }
 
-# Ask before doing something that costs money or deletes things. ASSUME_YES=1 skips the prompt.
+# Ask before costly/destructive actions (ASSUME_YES=1 skips)
 confirm() {
   local prompt="$1" answer
   if [ "${ASSUME_YES:-0}" = "1" ]; then return 0; fi
@@ -46,7 +42,7 @@ confirm() {
   [ "$answer" = "yes" ] || die "Cancelled."
 }
 
-# Load config/project.env without overriding variables that are already set
+# Load config/project.env (already-set variables win)
 load_config() {
   local file="${PROJECT_ENV_FILE:-config/project.env}" line key value
   if [ -f "$file" ]; then
@@ -86,7 +82,7 @@ load_config() {
   CHART_DIR="helm/streamingapp"
 }
 
-# Resolve the AWS account from the active credentials (fails clearly when not logged in)
+# Check AWS login and set account ID, bucket and ECR registry
 require_aws() {
   need aws
   if [ -z "${AWS_ACCOUNT_ID:-}" ]; then
@@ -99,7 +95,7 @@ require_aws() {
   export AWS_ACCOUNT_ID S3_BUCKET ECR_REGISTRY
 }
 
-# name | image repository | Dockerfile | build context   (contexts match the assignment guide)
+# name | image repository | Dockerfile | build context
 SERVICES=(
   "auth|streaming-auth|backend/authService/Dockerfile|backend/authService"
   "streaming|streaming-stream|backend/streamingService/Dockerfile|backend"
@@ -116,7 +112,7 @@ image_repos() {
   done
 }
 
-# Registry prefix the cluster pulls from, depending on IMAGE_SOURCE
+# Registry to pull images from (ECR or Docker Hub)
 image_registry() {
   case "$IMAGE_SOURCE" in
     ecr)       require_aws; printf '%s' "$ECR_REGISTRY" ;;
@@ -126,7 +122,7 @@ image_registry() {
   esac
 }
 
-# Replace ${VAR} placeholders in a template with exported variables (no envsubst dependency)
+# Replace ${VAR} placeholders in a template (no envsubst needed)
 render_template() {
   local src="$1" dst="$2" content name
   content="$(cat "$src")"
@@ -138,7 +134,7 @@ render_template() {
   printf '%s\n' "$content" > "$dst"
 }
 
-# Public address of the application Ingress (empty until the load balancer exists)
+# Ingress hostname (empty until the ALB exists)
 ingress_host() {
   kubectl -n "$NAMESPACE" get ingress "${INGRESS_NAME:-streamingapp}" \
     -o jsonpath='{.status.loadBalancer.ingress[0].hostname}{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true

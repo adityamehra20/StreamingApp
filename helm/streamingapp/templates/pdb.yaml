@@ -1,6 +1,6 @@
 {{- range $name, $raw := .Values.services }}
 {{- $svc := include "streamingapp.serviceValues" (dict "root" $ "name" $name) | fromYaml }}
-{{- /* A budget on a single replica would block node drains, so it is only created for 2+ replicas */ -}}
+{{- /* No PDB for a single replica (it would block node drains) */ -}}
 {{- if and $svc.enabled $svc.podDisruptionBudget.enabled (or $svc.autoscaling.enabled (gt ($svc.replicas | int) 1)) }}
 ---
 apiVersion: policy/v1

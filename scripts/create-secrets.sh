@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
-# Create the Kubernetes Secret used by the application, with randomly generated values.
-# Nothing is written to disk permanently, printed, or passed through Helm.
-#
-#   scripts/create-secrets.sh
-#
-# Keys: JWT_SECRET, MONGO_ROOT_USERNAME, MONGO_ROOT_PASSWORD
-# The Secret is never overwritten: the MongoDB password is baked into the database on first
-# start, so replacing it later would lock the application out of its own data.
+# Create the app's Kubernetes Secret (JWT_SECRET, MONGO_ROOT_USERNAME, MONGO_ROOT_PASSWORD) with random values.
+# Usage: scripts/create-secrets.sh
+# Never overwrites an existing Secret: the Mongo password is fixed at first DB init.
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config

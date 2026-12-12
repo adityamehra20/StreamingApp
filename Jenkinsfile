@@ -1,16 +1,8 @@
-// StreamingApp CI/CD pipeline
-//
-// Builds the five images, validates them, publishes them to Amazon ECR (and optionally Docker Hub),
-// validates the Helm chart and - only when requested - deploys to Amazon EKS and verifies the result.
-//
-// Triggers on every push to GitHub (webhook: <jenkins-url>/github-webhook/) with SCM polling as fallback.
-// No credential is stored in this file:
-//   * AWS      - IAM role of the Jenkins EC2 instance (leave AWS_CREDENTIALS_ID empty), or a
-//                "Username with password" credential holding an access key id / secret access key
-//   * DockerHub- "Username with password" credential (Docker Hub user / access token)
-// Setup instructions: docs/jenkins-setup.md
+// StreamingApp CI/CD: build, test, push to ECR (optional Docker Hub), validate Helm, optional EKS deploy.
+// No credentials in this file: AWS uses the Jenkins EC2 instance role, Docker Hub a Jenkins credential.
+// Setup: docs/deployment-guide.md
 
-// Runs the body with AWS credentials from the Jenkins store, or with the instance role when none is configured
+// Use a stored AWS credential if one is given, otherwise the instance role
 def withAws(Closure body) {
     def credentialsId = params.AWS_CREDENTIALS_ID?.trim()
     if (credentialsId) {
@@ -34,6 +26,7 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
+    // GitHub webhook, with polling as a fallback
     triggers {
         githubPush()
         pollSCM('H/5 * * * *')
@@ -58,9 +51,9 @@ pipeline {
         AWS_DEFAULT_REGION   = "${params.AWS_REGION}"
         CLUSTER_NAME         = "${params.CLUSTER_NAME}"
         IMAGE_SOURCE         = 'ecr'
-        // The scripts read their defaults from this file; values set here take precedence
+        // Script defaults; values set here take precedence
         PROJECT_ENV_FILE     = 'config/project.env.example'
-        // Isolate this build's test stack from other jobs on the same Jenkins node
+        // Separate test stack per build
         COMPOSE_PROJECT_NAME = "streamingapp-ci-${env.BUILD_NUMBER}"
         GATEWAY_PORT         = '18080'
         KUBECONFIG           = "${env.WORKSPACE}/.kube/config"
@@ -87,9 +80,8 @@ pipeline {
                     docker compose version
                 '''
                 script {
-                    // AWS is only needed for publishing, deploying and notifying. On a node without an
-                    // AWS identity (for example a shared Jenkins) the build and validation stages still
-                    // run; the AWS stages are skipped and the build is marked UNSTABLE, never green.
+                    // Without an AWS identity (e.g. the shared academic Jenkins) the AWS stages are
+                    // skipped and the build is marked UNSTABLE
                     env.AWS_READY = 'false'
                     if (params.PUSH_TO_ECR || params.DEPLOY_TO_EKS || params.NOTIFY) {
                         withAws {
@@ -246,7 +238,7 @@ pipeline {
             sh '''
                 docker compose -f docker-compose.gateway.yml down -v --remove-orphans >/dev/null 2>&1 || true
                 docker logout >/dev/null 2>&1 || true
-                # Free disk space on the Jenkins node: remove this build's local image tags
+                # Free disk space: remove this build's image tags
                 for repo in streaming-auth streaming-stream streaming-admin streaming-chat streaming-frontend; do
                     docker image ls --format '{{.Repository}}:{{.Tag}}' | grep -E "(^|/)${repo}:${IMAGE_TAG}\\$" | xargs -r docker image rm >/dev/null 2>&1 || true
                 done

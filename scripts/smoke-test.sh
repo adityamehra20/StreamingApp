@@ -1,17 +1,7 @@
 #!/usr/bin/env bash
-# End-to-end smoke test through the single public entry point (Ingress / ALB / local gateway).
-#
-#   scripts/smoke-test.sh                          # uses the Ingress address of the current cluster
-#   scripts/smoke-test.sh http://localhost:8080    # local gateway stack
-#
-# Optional environment variables:
-#   ADMIN_EMAIL / ADMIN_PASSWORD   an account promoted with scripts/make-admin.sh (enables admin checks)
-#   SAMPLE_VIDEO / SAMPLE_THUMB    small .mp4 and image (relative or C:/ style path) to test upload + playback
-#   KEEP_UPLOAD=1                  keep the uploaded sample video instead of deleting it
-#   CHAT_ROUNDS=8                  number of two-client chat rounds
-#   REPORT_FILE=path               also write the result table to this file
-#
-# Exit code is 0 only when no check failed. Checks that cannot run are reported as SKIP, never as PASS.
+# End-to-end smoke test through the Ingress/ALB or local gateway; exits 1 if any check fails.
+# Usage: scripts/smoke-test.sh [http://localhost:8080]
+# Optional env: ADMIN_EMAIL, ADMIN_PASSWORD, SAMPLE_VIDEO, SAMPLE_THUMB, KEEP_UPLOAD=1, CHAT_ROUNDS, REPORT_FILE
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 load_config
@@ -52,13 +42,13 @@ expect_code() { # id, description, expected code
 
 json_field() { printf '%s' "$HTTP_BODY" | sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -n 1; }
 
-# Browsers send the page origin on POST requests; the backends only accept origins listed in CLIENT_URLS
+# Send an Origin header like a browser (backends check CORS)
 ORIGIN=(-H "Origin: $BASE_URL")
 JSON=(-H "Content-Type: application/json")
 
 log "Smoke test against $BASE_URL"
 
-# --- Frontend and Ingress routing -------------------------------------------------------------
+# Frontend and Ingress routing
 http GET /
 if [ "$HTTP_CODE" = "200" ] && printf '%s' "$HTTP_BODY" | grep -q 'id="root"'; then
   record TC-09a "Frontend loads at /" PASS "HTTP 200, React root element present"
@@ -120,7 +110,7 @@ else
   record TC-08e "Route /socket.io upgrades to WebSocket" FAIL "expected HTTP 101, got ${ws_code:-none}"
 fi
 
-# --- Registration, login, JWT -----------------------------------------------------------------
+# Register, login, JWT
 TEST_EMAIL="smoke-$(date +%s)-$RANDOM@example.com"
 TEST_PASSWORD="Sm0ke-$RANDOM-$RANDOM"
 
@@ -167,7 +157,7 @@ else
   record TC-08f "CORS rejects an origin that is not allowed" FAIL "foreign origin was accepted"
 fi
 
-# --- Live chat between two clients ------------------------------------------------------------
+# Live chat between two clients
 if [ -z "$TOKEN" ]; then
   record TC-15 "Chat message reaches a second client" SKIP "no token"
 elif ! command -v node >/dev/null 2>&1; then
@@ -187,7 +177,7 @@ else
   fi
 fi
 
-# --- Admin: upload, catalogue, playback (needs an admin account and S3) -----------------------
+# Admin upload, catalogue, playback (needs admin account and S3)
 if [ -z "${ADMIN_EMAIL:-}" ] || [ -z "${ADMIN_PASSWORD:-}" ]; then
   record TC-12 "Admin uploads a video and thumbnail" SKIP "set ADMIN_EMAIL and ADMIN_PASSWORD"
   record TC-13 "Uploaded video appears in the catalogue" SKIP "depends on TC-12"
@@ -249,7 +239,7 @@ else
   fi
 fi
 
-# --- Summary ----------------------------------------------------------------------------------
+# Summary
 summary="$(
   printf 'Smoke test report\nTarget : %s\nDate   : %s\n\n' "$BASE_URL" "$(date -u +'%Y-%m-%d %H:%M:%S UTC')"
   printf '%-7s | %-52s | %-4s | %s\n' "ID" "Check" "Res" "Detail"
